@@ -48,7 +48,7 @@ Airtl 2.0.0 keeps the VSIX lightweight (~12–15 MB) by shipping the DSH + Node 
 
 ## 6. Licensing & Support
 
-Readable extension code and documentation in this repository are licensed under [LICENSE-APACHE-2.0](LICENSE-APACHE-2.0). Compiled native core binaries do not include C/C++ source code and are governed by [LICENSE](LICENSE). Workflow skill placeholders under `ref_skill/` contain placeholder text (`需写入prompts `); provide your own skills or contact Airtl for ready-made skills, environment setup, or offline licensing.
+Airtl requires an internet connection and is currently free for everyone to try. See [LICENSE](LICENSE) for details.
 
 - Email: yuairtl@outlook.com
 - WeChat Official Account: Airtl

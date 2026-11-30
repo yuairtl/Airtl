@@ -28,13 +28,13 @@ Airtl is a VS Code extension for RTL/FPGA/FPSoC development, providing an RTL hi
 - **VHDL 支持回归：**新增独立原生 VHDL 解析工作进程（`airtl-vhdl-worker`），支持 Verilog/SystemVerilog 与 VHDL 混合工程的层次解析与 Blockview 视图。
 - **架构设计视图（Architecture Design）：**提供独立原生引擎驱动的交互式架构画布，支持模块与连线编辑、自动布局与防重叠路由、详情面板、撤销/重做及源码双向跳转。
 - **SystemVerilog 编辑与 Blockview：**内置 `.v/.vh/.sv/.svh` 语法高亮与默认开启的 Slang 工程级智能感知（定义跳转、引用查找、悬停、补全、例化签名、局部重命名）；纯 RTL 源码无需 Vivado `.bd` 文件即可直接打开 Blockview。
-- **许可与试用说明：**项目部分代码已开源；公开版本需要联网运行，目前全员免费开放试用。公开版本中的 `ref_skill/` 仅含占位内容，不包含私有工作流技能，需自行填写或联系 Airtl 获取。
+- **许可与试用说明：**需要联网运行，目前全员免费开放试用。
 
 ### What's new in 2.0.0
 
 Airtl 2.0.0 moves to an isolated standalone DSH AI runtime toolchain (`AirtlToolchainSetup.exe` for Windows x64 and `airtl-toolchain-linux-x64.run` for Linux x64, published under GitHub Releases), keeping the VSIX lightweight (~12–15 MB) and isolated from any system Node/DSH installation. Workspace AI workflows reuse a single persistent session per workspace and expose Airtl's native MCP fact/analysis tools for project overviews, per-module RTL summaries, and cached Blockview hover tooltips. This release also restores native VHDL frontend support, introduces the interactive Architecture Design canvas, and preserves full Verilog/SystemVerilog IntelliSense and pure-RTL Blockview visualization.
 
-Part of the project source code is open source. The public version requires an internet connection and is currently free for everyone to try. Private workflow skills under `ref_skill/` are replaced by placeholders and must be provided by the user. Contact Airtl for workflow skills, AI environment setup, or offline licensing.
+Airtl requires an internet connection and is currently free for everyone to try.
 
 ## 界面预览 / Previews
 
@@ -64,9 +64,9 @@ Part of the project source code is open source. The public version requires an i
 
 ## 许可与版本说明 / License and version information
 
-**部分代码开源**：仓库中的可读源码与文档按 Apache License 2.0 授权，详见 [LICENSE-APACHE-2.0](LICENSE-APACHE-2.0)。整个 VSIX 不应视为统一按 Apache 2.0 授权：编译原生核心不含 C/C++ 源码，需按其独立授权规则使用，详见 [LICENSE](LICENSE)。
+需要联网运行，目前全员免费开放试用。
 
-Readable source code and documentation in this repository are licensed under Apache License 2.0; see [LICENSE-APACHE-2.0](LICENSE-APACHE-2.0). The VSIX as a whole is not licensed solely under Apache 2.0: the compiled native core does not include its C/C++ source and is governed by Airtl's separate authorization terms; see [LICENSE](LICENSE).
+Airtl requires an internet connection and is currently free for everyone to try.
 
 ## 联系开发者 / Contact
 
