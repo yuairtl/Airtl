@@ -2,8 +2,8 @@
 
 **Airtl 是面向 RTL/FPGA/FPSoC 开发的 VS Code 插件。** 核心体验是直接从 Verilog/SystemVerilog/VHDL 源码建立模块层次、生成可交互的 Blockview 连接视图，并提供 **全工程 AI 全量解析与界面鼠标悬浮讲解**、**架构设计画布（Architecture Design）** 以及工程级 SystemVerilog 智能感知；也支持直接读取 `.xpr`、工程 Tcl 与约束上下文。
 
-**2.0.0 提供 Windows x64 与 Linux x64 安装包及独立 AI 运行环境包：**
-- [Windows x64 VSIX 下载](https://github.com/yuairtl/Airtl/raw/refs/heads/main/airtl-2.0.0-win32-x64.vsix) · [Linux x64 VSIX 下载](https://github.com/yuairtl/Airtl/raw/refs/heads/main/airtl-2.0.0-linux-x64.vsix)
+**2.0.1 提供 Windows x64 与 Linux x64 安装包及独立 AI 运行环境包：**
+- [Windows x64 VSIX 下载](https://github.com/yuairtl/Airtl/raw/refs/heads/main/airtl-2.0.1-win32-x64.vsix) · [Linux x64 VSIX 下载](https://github.com/yuairtl/Airtl/raw/refs/heads/main/airtl-2.0.1-linux-x64.vsix)
 - [AI 运行环境包下载（GitHub Releases：`AirtlToolchainSetup.exe` / `airtl-toolchain-linux-x64.run`）](https://github.com/yuairtl/Airtl/releases)
 
 推荐使用 **Visual Studio Code 1.126.0 或更高版本**。

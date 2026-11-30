@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011" xmlns:d="http://schemas.microsoft.com/developer/vsx-schema-design/2011">
   <Metadata>
-    <Identity Language="en-US" Id="airtl" Version="2.0.0" Publisher="yuairtl" TargetPlatform="win32-x64" />
+    <Identity Language="en-US" Id="airtl" Version="2.0.1" Publisher="yuairtl" TargetPlatform="win32-x64" />
     <DisplayName>Airtl</DisplayName>
     <Description xml:space="preserve">RTL, FPGA and SoC development in VS Code: browse Vivado projects, navigate HDL source, and inspect module connections.</Description>
     <Tags>vivado,fpga,rtl,verilog,systemverilog,vhdl,hierarchy,block design,xilinx,amd,Verilog,__ext_v,__ext_vh,SystemVerilog,__ext_sv,__ext_svh,VHDL,__ext_vhd,__ext_vhdl</Tags>

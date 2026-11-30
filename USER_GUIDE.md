@@ -16,15 +16,15 @@ Vivado does not need to be installed or running to browse HDL projects, view Blo
 | Item | When needed | Details |
 | --- | --- | --- |
 | VS Code | Required | VS Code 1.126.0 or later is recommended. |
-| Airtl 2.0.0 VSIX | Required | Separate **Windows x64** (`airtl-2.0.0-win32-x64.vsix`) and **Linux x64** (`airtl-2.0.0-linux-x64.vsix`) packages. GCC/MinGW is not required. |
-| Standalone AI Runtime Toolchain | To use AI features | Download `AirtlToolchainSetup.exe` (Windows x64) or `airtl-toolchain-linux-x64.run` (Linux x64) from [GitHub Releases (`v2.0.0`)](https://github.com/yuairtl/Airtl/releases/tag/v2.0.0). Fully isolated from your system Node/DSH. |
+| Airtl 2.0.0 VSIX | Required | Separate **Windows x64** (`airtl-2.0.1-win32-x64.vsix`) and **Linux x64** (`airtl-2.0.1-linux-x64.vsix`) packages. GCC/MinGW is not required. |
+| Standalone AI Runtime Toolchain | To use AI features | Download `AirtlToolchainSetup.exe` (Windows x64) or `airtl-toolchain-linux-x64.run` (Linux x64) from [GitHub Releases (`v2.0.1`)](https://github.com/yuairtl/Airtl/releases/tag/v2.0.1). Fully isolated from your system Node/DSH. |
 | Model Provider | To use AI features | Configure your own model provider/API key inside DSH. Provider charges depend on your chosen model service. |
 | Vivado | To run simulation, synthesis, implementation, or bitstream generation | Local Vivado installation with valid device/feature licenses. |
 | Airtl Core Authorization | To use native core features | The compiled native binaries require internet access for online trial authorization and are governed by [LICENSE](LICENSE). |
 
 ## 3. Install the extension
 
-1. Install **Airtl** directly from the VS Code Marketplace (`yuairtl.airtl`), **or** download `airtl-2.0.0-win32-x64.vsix` / `airtl-2.0.0-linux-x64.vsix` and install via Extensions → `...` → **Install from VSIX...**.
+1. Install **Airtl** directly from the VS Code Marketplace (`yuairtl.airtl`), **or** download `airtl-2.0.1-win32-x64.vsix` / `airtl-2.0.1-linux-x64.vsix` and install via Extensions → `...` → **Install from VSIX...**.
 2. Reload VS Code if prompted.
 
 ## 4. Install the Standalone AI Runtime Toolchain (Optional, for AI features)
