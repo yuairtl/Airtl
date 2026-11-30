@@ -9,6 +9,8 @@
   <Default Extension="css" ContentType="text/css" />
   <Default Extension="html" ContentType="text/html" />
   <Default Extension="md" ContentType="text/markdown" />
+  <Default Extension="yml" ContentType="text/yaml" />
+  <Default Extension="yaml" ContentType="text/yaml" />
   <Default Extension="png" ContentType="image/png" />
   <Default Extension="gif" ContentType="image/gif" />
   <Default Extension="jpg" ContentType="image/jpeg" />
@@ -17,6 +19,10 @@
   <Default Extension="svg" ContentType="image/svg+xml" />
   <Default Extension="py" ContentType="text/plain" />
   <Default Extension="txt" ContentType="text/plain" />
+  <Default Extension="ts" ContentType="text/plain" />
+  <Default Extension="0" ContentType="application/octet-stream" />
+  <Default Extension="ws" ContentType="application/octet-stream" />
+  <Default Extension="deepseek-harness-web-for-vscode" ContentType="application/octet-stream" />
   <Default Extension="gz" ContentType="application/gzip" />
   <Default Extension="dll" ContentType="application/octet-stream" />
   <Default Extension="exe" ContentType="application/octet-stream" />
