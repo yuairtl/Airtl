@@ -1,0 +1,5 @@
+- insert:
+    - id: airtl-session-fact-mcp
+      name: '@airtl/dsh-fact-mcp'
+      config:
+        workspaceRouting: true

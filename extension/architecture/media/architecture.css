@@ -1,0 +1,736 @@
+:root {
+  --bg: var(--vscode-editor-background, #ffffff);
+  --fg: var(--vscode-editor-foreground, #1f2937);
+  --muted: var(--vscode-descriptionForeground, #6b7280);
+  --border: var(--vscode-panel-border, #d1d5db);
+  --panel: var(--vscode-sideBar-background, #f8fafc);
+  --panel-alt: var(--vscode-editorWidget-background, #ffffff);
+  --accent: var(--vscode-focusBorder, #2563eb);
+  --accent-soft: rgba(37, 99, 235, 0.16);
+  --warn: var(--vscode-editorWarning-foreground, #b45309);
+  --warn-soft: rgba(180, 83, 9, 0.14);
+  --bad: var(--vscode-errorForeground, #b91c1c);
+  --ok: var(--vscode-testing-iconPassed, #047857);
+  --input-bg: var(--vscode-input-background, #ffffff);
+  --input-border: var(--vscode-input-border, #cbd5e1);
+  --shadow: 0 8px 28px #0002;
+  --canvas-bg: var(--vscode-editor-background, #fbfcfe);
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font: 12px/1.45 var(--vscode-font-family, system-ui, sans-serif);
+  overflow: hidden;
+}
+button, select, input, textarea {
+  font: inherit;
+  color: var(--vscode-input-foreground, var(--fg));
+  background: var(--input-bg);
+  border: 1px solid var(--input-border);
+  border-radius: 4px;
+}
+button { padding: 3px 9px; cursor: pointer; white-space: nowrap; }
+button:hover { border-color: var(--accent); }
+button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible {
+  outline: 1px solid var(--accent); outline-offset: 1px;
+}
+button:disabled { opacity: .45; cursor: default; }
+button.active, button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--fg); }
+button.subtle { background: transparent; border-color: transparent; color: var(--muted); }
+button.subtle:hover { color: var(--fg); border-color: var(--border); }
+select { padding: 2px 4px; max-width: 100%; }
+textarea { width: 100%; resize: vertical; min-height: 56px; padding: 5px 6px; }
+input[type="checkbox"] { accent-color: var(--accent); }
+
+.app { display: flex; flex-direction: column; height: 100vh; min-height: 0; }
+.topbar {
+  flex: 0 0 auto;
+  display: flex; align-items: center; gap: 10px; min-height: 42px;
+  padding: 5px 10px; border-bottom: 1px solid var(--border); background: var(--panel);
+}
+.brand { display: flex; align-items: center; gap: 8px; min-width: 170px; }
+.brand-mark {
+  display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 6px;
+  background: var(--accent); color: #fff; font-weight: 700;
+}
+.brand-text { display: flex; flex-direction: column; line-height: 1.15; }
+.brand-text strong { font-size: 12px; letter-spacing: .02em; }
+.brand-text .muted { font-size: 10px; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tools { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.tool-sep { width: 1px; height: 20px; margin: 0 5px; background: var(--border); }
+.edit-target {
+  margin-left: auto; display: flex; align-items: center; gap: 6px;
+  padding: 2px 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg);
+}
+.edit-target-label { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: .05em; }
+.edit-target select { border: 0; background: transparent; max-width: 230px; }
+.candidate-badge { padding: 1px 6px; border-radius: 8px; border: 1px solid var(--warn); color: var(--warn); font-size: 10px; }
+.panel-toggles { display: flex; gap: 2px; }
+
+.banner {
+  flex: 0 0 auto;
+  padding: 5px 12px; border-bottom: 1px solid var(--border);
+  background: var(--accent-soft); color: var(--fg);
+}
+.banner.warn { background: rgba(180, 83, 9, 0.16); }
+.banner.error { background: rgba(185, 28, 28, 0.16); color: var(--bad); }
+.banner .banner-action { margin-left: 8px; }
+
+.main {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: minmax(180px, 232px) minmax(0, 1fr) minmax(270px, 340px);
+  min-height: 0;
+}
+.main.hide-left { grid-template-columns: 0 minmax(0, 1fr) minmax(270px, 340px); }
+.main.hide-right { grid-template-columns: minmax(180px, 232px) minmax(0, 1fr) 0; }
+.main.hide-left.hide-right { grid-template-columns: 0 minmax(0, 1fr) 0; }
+
+.left-pane, .right-pane { min-height: 0; overflow: hidden; background: var(--panel); display: flex; flex-direction: column; }
+.left-pane { border-right: 1px solid var(--border); }
+.right-pane { border-left: 1px solid var(--border); }
+.main.hide-left .left-pane, .main.hide-right .right-pane { display: none; }
+
+.pane-section { padding: 8px 10px; border-bottom: 1px solid var(--border); min-width: 0; }
+.pane-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; margin-bottom: 6px; }
+.pane-heading h3, .pane-section > h3 {
+  margin: 0 0 6px; font-size: 10px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 600;
+}
+.pane-heading h3 { margin: 0; }
+.library-section { flex: 0 0 auto; }
+.tree-section { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding-bottom: 0; }
+.tree { flex: 1 1 auto; min-height: 80px; overflow: auto; margin: 0 -10px; padding: 0 6px; }
+.connection-list { flex: 0 1 34%; min-height: 40px; overflow: auto; border-top: 1px solid var(--border); margin: 4px -10px 0; padding: 4px 6px 8px; }
+
+.shape-library { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+.shape-item {
+  display: flex; align-items: center; gap: 5px; min-width: 0; padding: 5px 5px; cursor: grab;
+  border: 1px solid var(--border); border-radius: 5px; background: var(--bg); user-select: none;
+  white-space: nowrap; overflow: hidden;
+}
+.shape-item > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.shape-item:hover { border-color: var(--accent); box-shadow: 0 1px 4px #0001; }
+.shape-item:active { cursor: grabbing; }
+.shape-preview { display: inline-block; width: 18px; height: 13px; border: 1.5px solid var(--fg); background: var(--bg); flex: 0 0 auto; }
+.shape-preview.ellipse { border-radius: 50%; }
+.shape-preview.text { border: 0; text-align: center; font-weight: 700; line-height: 13px; }
+.shape-preview.subsystem { border-radius: 3px; border-width: 2px; background: var(--accent-soft); }
+
+.tree-item {
+  display: flex; align-items: center; gap: 5px; padding: 3px 6px; cursor: pointer;
+  border-left: 3px solid transparent; border-radius: 3px;
+}
+.tree-item:hover { background: var(--vscode-list-hoverBackground, #eef2ff); }
+.tree-item.selected { border-left-color: var(--accent); background: var(--vscode-list-activeSelectionBackground, #dbeafe); }
+.tree-item .icon { width: 12px; text-align: center; color: var(--muted); }
+.tree-item .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tree-item .open-level { opacity: 0; padding: 0 4px; font-size: 10px; }
+.tree-item:hover .open-level, .tree-item.selected .open-level { opacity: 1; }
+.tree-item.other-level { color: var(--muted); }
+.empty-level-note { padding: 4px 6px; line-height: 1.45; }
+.tree-item.depth-1 { padding-left: 18px; }
+.tree-item.depth-2 { padding-left: 30px; }
+.tree-item.depth-3 { padding-left: 42px; }
+.tree-item.depth-4, .tree-item.depth-5, .tree-item.depth-6 { padding-left: 54px; }
+.tree-twisty { width: 16px; min-width: 16px; padding: 0; font-size: 10px; line-height: 1; border: 0; background: transparent; color: var(--muted); }
+.tree-twisty-spacer { display: inline-block; width: 16px; }
+.tree-children { margin-left: 12px; }
+.connection-row {
+  display: flex; align-items: center; gap: 5px; padding: 3px 6px; cursor: pointer;
+  border-left: 3px solid transparent; border-radius: 3px; color: var(--muted);
+}
+.connection-row:hover { background: var(--vscode-list-hoverBackground, #eef2ff); color: var(--fg); }
+.connection-row.selected { border-left-color: var(--accent); background: var(--vscode-list-activeSelectionBackground, #dbeafe); color: var(--fg); }
+.connection-row .conn-label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.badge { font-size: 9px; padding: 0 4px; border: 1px solid var(--border); border-radius: 8px; color: var(--muted); white-space: nowrap; }
+.badge.changed { color: var(--warn); border-color: var(--warn); }
+.badge.added { color: var(--ok); border-color: var(--ok); }
+.badge.removed { color: var(--bad); border-color: var(--bad); }
+.badge.boundary-badge { color: var(--muted); border-style: dashed; }
+
+.canvas-column { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--canvas-bg); }
+.breadcrumb {
+  display: flex; align-items: center; gap: 4px; flex-wrap: wrap;
+  padding: 5px 12px; min-height: 30px; border-bottom: 1px solid var(--border); background: var(--panel);
+}
+.breadcrumb a { color: var(--accent); cursor: pointer; text-decoration: none; }
+.breadcrumb a:hover { text-decoration: underline; }
+.breadcrumb .sep { color: var(--muted); }
+.breadcrumb .up { margin-left: 6px; }
+.breadcrumb .level-meta { margin-left: auto; color: var(--muted); }
+
+.canvas-host { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; }
+.canvas { position: absolute; inset: 0; }
+.canvas .x6-graph { width: 100%; height: 100%; }
+.canvas-locked .x6-node { cursor: default; }
+.canvas.connect-mode .x6-node { cursor: crosshair; }
+
+/* Alignment guides are transient drag feedback only. */
+.alignment-guides { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
+.alignment-guide { position: absolute; display: none; background: var(--warn); opacity: .85; }
+.alignment-guide.visible { display: block; }
+.alignment-guide.vertical { top: 0; bottom: 0; width: 1px; }
+.alignment-guide.horizontal { left: 0; right: 0; height: 1px; }
+.canvas-empty {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 6px; pointer-events: none; color: var(--muted); text-align: center;
+}
+.canvas-empty strong { color: var(--fg); font-size: 14px; }
+.canvas-help { position: absolute; left: 12px; bottom: 8px; font-size: 10px; pointer-events: none; opacity: .75; max-width: calc(100% - 150px); }
+.zoom-controls {
+  position: absolute; right: 10px; bottom: 7px; z-index: 6;
+  display: flex; align-items: center; gap: 2px;
+}
+.zoom-controls .zoom-btn, .zoom-controls .zoom-badge {
+  min-width: 24px; height: 22px; padding: 0 6px; font-size: 11px; line-height: 1;
+  color: var(--muted); background: var(--panel); border: 1px solid var(--border); border-radius: 6px;
+}
+.zoom-controls .zoom-badge { min-width: 46px; }
+.zoom-controls .zoom-btn:hover, .zoom-controls .zoom-badge:hover { color: var(--fg); border-color: var(--accent); }
+
+/* The active tool must stay visible while drawing, not only in the toolbar. */
+.tool-badge {
+  position: absolute; z-index: 6; left: 10px; top: 8px;
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 2px 9px; border-radius: 10px; font-size: 10px; letter-spacing: .04em; text-transform: uppercase;
+  border: 1px solid var(--border); background: var(--panel); color: var(--muted);
+  pointer-events: none;
+}
+.tool-badge.select { border-color: var(--border); }
+.tool-badge.connect { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.tool-badge.readonly { border-style: dashed; }
+
+/* Contextual multi-selection operations stay near the canvas rather than
+   hiding in a shortcut or a distant panel.  The bar is left-anchored and its
+   max-width is the *visible* canvas width, so when the Details drawer overlays
+   the right edge it wraps instead of sliding underneath the panel. */
+.align-bar {
+  position: absolute; z-index: 7; top: 8px; left: 10px;
+  display: flex; align-items: center; gap: 3px; flex-wrap: wrap;
+  max-width: calc(100% - 20px); padding: 3px 6px;
+  background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+  box-shadow: var(--shadow);
+}
+.align-inline { display: flex; align-items: center; gap: 3px; flex-wrap: wrap; }
+.align-bar.align-compact { gap: 2px; padding: 2px 5px; }
+.align-bar.align-compact button { padding: 1px 4px; }
+/* When even a wrapped inline row cannot fit, the inline row is withdrawn and the
+   single always-visible Arrange entry takes its place.  Left-anchored so the
+   entry stays on the visible strip of canvas rather than under the drawer. */
+.align-bar.align-collapsed .align-inline { display: none; }
+.align-bar.align-collapsed { left: 8px; right: auto; }
+.align-bar.align-more-visible .align-more {
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 3px 10px; font-size: 11px; font-weight: 600; white-space: nowrap;
+}
+.align-bar .align-label { font-size: 9px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); margin-right: 2px; }
+.align-bar .align-sep { width: 1px; height: 18px; background: var(--border); margin: 0 2px; }
+.align-bar button { padding: 1px 6px; font-size: 10px; }
+
+/* Overflow menu for the collapsed toolbar: anchored inside the visible canvas
+   slice (never under the drawer), wraps, and scrolls if the canvas is short. */
+.align-overflow {
+  position: absolute; z-index: 8; top: 40px; left: 10px;
+  display: grid; gap: 3px; padding: 5px;
+  max-width: calc(100% - 20px); max-height: calc(100% - 60px); overflow: auto;
+  background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+  box-shadow: var(--shadow);
+}
+.align-overflow .overflow-group { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; }
+.align-overflow .overflow-label { width: 100%; font-size: 9px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.align-overflow button { padding: 3px 8px; font-size: 10px; }
+.align-overflow .align-sep { width: 100%; height: 1px; margin: 2px 0; }
+
+/* The drawer overlays the right slice of the canvas, so both the toolbar and
+   its overflow menu reserve that slice.  The floor matters: without it a
+   subtraction that goes to (or below) zero leaves the element zero-width, which
+   reads as "the whole toolbar vanished" even though the canvas still has a wide
+   visible strip.  A bar that cannot fit collapses to Arrange via the class logic,
+   never to nothing. */
+.main.compact-inspector:not(.hide-right) .align-bar,
+.main.compact-inspector:not(.hide-right) .align-overflow {
+  max-width: max(96px, calc(100% - var(--inspector-width) - 20px));
+}
+
+/* When a side panel is collapsed the canvas exposes a visible way back in;
+   users should not have to hunt for a small toolbar toggle. */
+.panel-reopen {
+  position: absolute; z-index: 9;
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 4px 9px; font-size: 11px; line-height: 1.2;
+  color: var(--muted); background: var(--panel);
+  border: 1px solid var(--border); border-radius: 999px;
+  box-shadow: var(--shadow);
+}
+.panel-reopen:hover { color: var(--fg); border-color: var(--accent); }
+.panel-reopen.left { left: 10px; top: 38px; }
+.panel-reopen.right { right: 10px; top: 8px; }
+
+.context-menu {
+  position: absolute; z-index: 45; min-width: 170px; max-width: 240px;
+  padding: 4px; background: var(--panel); border: 1px solid var(--border);
+  border-radius: 6px; box-shadow: var(--shadow);
+}
+.context-menu button {
+  display: block; width: 100%; text-align: left; padding: 4px 8px;
+  border: 0; border-radius: 4px; background: transparent; color: var(--fg);
+  font-size: 11px;
+}
+.context-menu button:hover:not(:disabled) { background: var(--accent-soft); }
+.context-menu button:disabled { color: var(--muted); opacity: .55; }
+.context-menu .menu-sep { height: 1px; margin: 3px 4px; background: var(--border); }
+.context-menu .menu-note { padding: 3px 8px; font-size: 10px; color: var(--muted); }
+
+/* Placing a shape shows its real footprint before release. */
+.shape-drop-ghost {
+  position: absolute; z-index: 5; pointer-events: none;
+  border: 2px dashed var(--accent); border-radius: 3px; background: var(--accent-soft);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--accent); font-size: 10px; text-transform: uppercase; letter-spacing: .05em;
+}
+.shape-drop-ghost.ellipse { border-radius: 50%; }
+.shape-drop-ghost.subsystem { border-radius: 7px; }
+.shape-drop-ghost.text { border-style: dotted; background: transparent; }
+
+/* Connection points stay discoverable but grow under the pointer. */
+.x6-port-body circle { r: 4.5px; }
+.canvas .x6-node:hover .x6-port-body circle { r: 6.5px; fill: var(--accent); }
+.canvas.connect-mode .x6-port-body circle { r: 5.5px; stroke: var(--accent); }
+.canvas.connect-mode .x6-node:hover .x6-port-body circle { r: 7.5px; fill: var(--accent); }
+
+.hover-card {
+  position: absolute; z-index: 8; width: min(330px, calc(100% - 16px)); max-height: 280px; overflow: auto;
+  padding: 9px 11px; border: 1px solid var(--accent); border-radius: 7px;
+  background: var(--panel-alt); box-shadow: var(--shadow); color: var(--fg);
+  /* Never block canvas clicks; only the explicit actions are interactive. */
+  pointer-events: none;
+}
+.hover-card .hover-actions { pointer-events: auto; }
+.hover-card .hover-actions button { pointer-events: auto; }
+.hover-card .hover-title { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+.hover-card .hover-kind { font-size: 9px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.hover-card .hover-body { color: var(--fg); }
+.hover-card .hover-meta { margin-top: 5px; color: var(--muted); font-size: 10px; }
+.hover-card .hover-actions { display: flex; gap: 4px; margin-top: 7px; }
+.hover-card .hover-actions button { padding: 1px 6px; font-size: 10px; }
+.hover-card .hover-decision { border-top: 1px solid var(--border); margin-top: 6px; padding-top: 5px; }
+.hover-card .empty-evidence { color: var(--muted); font-style: italic; }
+
+/* Connect guidance belongs to the canvas column, *outside* the drawing surface:
+   as a sibling of #canvasHost it can never cover a node or intercept a click,
+   whatever the zoom, window size or Details state. */
+.connect-hint {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 3px 10px;
+  border-top: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--fg);
+  font-size: 10px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.connect-hint.hidden { display: none; }
+/* Fallback for a hover summary when the canvas has no free space: it docks in
+   the same strip area instead of covering nodes or disappearing silently. */
+.hover-dock {
+  flex: 0 0 auto;
+  /* Column flow with a non-shrinking header and one flexible summary row: under
+     the dock's own max-height the browser shrinks the body, never the action
+     header, so Pin/Ask cannot be pushed below the dock's clip boundary by a long
+     description. A grid `auto` row would size to content and could overflow. */
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 34vh;
+  min-width: 0;
+  /* The dock itself never scrolls: that would move the action row off-screen at
+     exactly the moment the user needs it. The body owns the scroll instead. */
+  overflow: hidden;
+  padding: 4px 10px;
+  border-top: 1px solid var(--border);
+  background: var(--panel-alt);
+  color: var(--fg);
+  font-size: 10px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.hover-dock.hidden { display: none; }
+.hover-dock .hover-dock-head {
+  position: sticky; top: 0; z-index: 1;
+  /* Reserved action column: the text column may shrink to zero, while the
+     action column is at least one whole button wide and at most both of them.
+     If the dock is narrower than two buttons the controls wrap onto a second
+     row inside that reserved column instead of being clipped horizontally. */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(min-content, max-content);
+  align-items: start;
+  column-gap: 8px;
+  /* Never shrink the header away: its height is what keeps the controls visible. */
+  flex: 0 0 auto;
+  padding: 2px 0;
+  background: var(--panel-alt);
+}
+.hover-dock .hover-dock-title-block {
+  /* The title/hint may wrap or truncate, but it can never claim the action
+     column: it owns a bounded slice of the header and the actions get the rest. */
+  min-width: 0;
+  max-height: 4.4em;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.hover-dock .hover-dock-title { font-weight: 600; }
+.hover-dock .hover-dock-actions {
+  display: flex; flex-wrap: wrap; justify-content: flex-end;
+  gap: 4px; flex: none;
+  /* Shrinkable only down to the widest button's min-content width: at a very
+  constrained width the controls wrap onto two rows instead of being clipped
+  horizontally, and each button itself never shrinks below its label. */
+  min-width: 0;
+}
+.hover-dock .hover-dock-actions button {
+  /* Keep the controls at their natural size: no shrink, no clipped label. */
+  flex: 0 0 auto; min-height: 18px; min-width: max-content;
+  font-size: 10px; padding: 1px 6px;
+}
+.hover-dock .hover-dock-body {
+  /* The summary is the only scrollable part, so the actions always stay put. */
+  flex: 1 1 auto; min-height: 0; overflow: auto; overflow-wrap: anywhere;
+}
+
+/* Nonmodal Fit outcome strip.  It lives below the drawing surface, so it never
+   covers nodes or the Details drawer, and it carries the measured zoom plus one
+   concrete recovery action (zoom to the selected/current area at a readable
+   scale) instead of claiming an unreadable overview is a usable fit. */
+.fit-notice {
+  flex: 0 0 auto;
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+  padding: 4px 10px;
+  border-top: 1px solid var(--border);
+  background: var(--warn-soft);
+  color: var(--fg);
+  font-size: 10px;
+  line-height: 1.4;
+}
+.fit-notice.hidden { display: none; }
+.fit-notice .fit-notice-text { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; }
+/* The recovery action and the dismiss control must never shrink below their
+   labels; when the strip is constrained they wrap onto their own row instead
+   of being clipped horizontally or pushed under an overlay. */
+.fit-notice .fit-notice-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; flex: 0 0 auto; }
+.fit-notice .fit-notice-actions .subtle { flex: 0 0 auto; min-width: max-content; }
+.fit-notice .fit-notice-close { flex: 0 0 auto; padding: 0 4px; border: 0; background: transparent; color: var(--muted); font-size: 11px; line-height: 1.2; }
+.fit-notice .fit-notice-close:hover { color: var(--fg); }
+.hover-dock .hover-dock-hint { color: var(--muted); }
+.edge-chooser {
+  position: absolute; z-index: 9; min-width: 210px; padding: 6px; border: 1px solid var(--accent);
+  border-radius: 6px; background: var(--panel-alt); box-shadow: var(--shadow);
+}
+.edge-chooser .chooser-title { color: var(--muted); font-size: 10px; margin-bottom: 4px; }
+.edge-chooser button { display: block; width: 100%; text-align: left; border: 0; background: transparent; padding: 3px 6px; }
+.edge-chooser button:hover { background: var(--accent-soft); }
+
+.inline-editor {
+  position: absolute; z-index: 12; padding: 4px 6px; border: 2px solid var(--accent);
+  border-radius: 3px; background: var(--panel-alt); color: var(--fg); font: inherit; box-shadow: var(--shadow);
+}
+.split-area {
+  position: absolute; inset: 0; z-index: 6; display: grid; grid-template-columns: 1fr 1fr; gap: 1px;
+  background: var(--border);
+}
+.split-pane { position: relative; min-width: 0; background: var(--canvas-bg); overflow: hidden; }
+.split-label { position: absolute; z-index: 2; top: 6px; left: 6px; padding: 1px 6px; background: var(--panel); border: 1px solid var(--border); border-radius: 3px; font-size: 10px; }
+.split-canvas { position: absolute; inset: 0; }
+.split-close { position: absolute; z-index: 3; top: 6px; right: 6px; }
+
+.tabs { display: flex; flex-wrap: wrap; gap: 1px; padding: 4px 5px; border-bottom: 1px solid var(--border); background: var(--panel); flex: 0 0 auto; }
+.tab { padding: 3px 7px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); }
+.tab.active { color: var(--fg); border-bottom-color: var(--accent); }
+/* Escape hatch inside the narrow inspector drawer.  Hidden at wide widths where
+   the topbar toggle and the visible canvas make the return path obvious. */
+.tab-close {
+  display: none; align-items: center; margin-left: auto;
+  padding: 2px 7px; border: 1px solid var(--border); border-radius: 999px;
+  background: var(--panel); color: var(--muted); font-size: 10px;
+}
+.tab-close:hover { color: var(--fg); border-color: var(--accent); }
+.tab-panel { display: none; flex: 1 1 auto; min-height: 0; overflow: auto; }
+.tab-panel.active { display: block; }
+.detail { padding: 9px 10px; }
+.detail h3, .pane-section h3 { margin: 0 0 5px; font-size: 10px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+.detail .detail-title { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
+.detail .detail-title strong { font-size: 13px; }
+.detail .id { color: var(--muted); font-size: 10px; word-break: break-all; }
+.detail .section { margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+.detail .section:last-child { border-bottom: 0; }
+.detail .section-note { color: var(--muted); font-size: 10px; margin: 3px 0 0; }
+.detail .field-row { margin-bottom: 5px; }
+.detail .button-row { margin-top: 4px; }
+.detail .kv { display: grid; grid-template-columns: 72px 1fr; gap: 3px 6px; }
+.detail .kv .k { color: var(--muted); }
+.detail .dt { color: var(--muted); font-size: 10px; }
+/* The brief targets two to three readable lines; the detailed description owns
+   the rest of the scroll. Both stay inline textareas, never modal editors. */
+.detail .brief-input {
+  min-height: 52px;
+  max-height: 4.6em;
+  line-height: 1.45;
+  overflow: auto;
+  resize: vertical;
+}
+.detail .description-input { min-height: 84px; line-height: 1.45; resize: vertical; }
+/* Rationale, discussion and conversation links stay collapsed until asked for. */
+.detail .detail-expander {
+  margin-top: 2px;
+  border-top: 1px solid var(--border);
+  padding-top: 6px;
+}
+.detail .detail-expander summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: .07em;
+  user-select: none;
+}
+.detail .detail-expander[open] summary { margin-bottom: 6px; }
+.detail .detail-expander .section { margin-bottom: 8px; padding-bottom: 6px; }
+.detail .detail-expander textarea { min-height: 52px; }
+.field-row { display: flex; align-items: center; gap: 7px; margin-bottom: 6px; }
+.field-row label { color: var(--muted); min-width: 64px; }
+.field-row select, .field-row input { flex: 1; min-width: 0; }
+.button-row { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.muted { color: var(--muted); }
+.small { font-size: 10px; }
+.hidden { display: none !important; }
+.kinds { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.kinds label { display: inline-flex; align-items: center; gap: 3px; color: var(--fg); }
+.source-list, .context-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
+.source-list button.active { border-color: var(--accent); color: var(--accent); }
+.chip {
+  display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 1px 7px;
+  border: 1px solid var(--border); border-radius: 10px; color: var(--muted); font-size: 10px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.chip.accent { border-color: var(--accent); color: var(--fg); }
+.decision, .message { border-left: 2px solid var(--border); padding: 3px 6px; margin: 5px 0; }
+.decision { border-left-color: var(--accent); }
+.message .role { color: var(--muted); font-size: 10px; text-transform: uppercase; }
+.message .evidence { color: var(--ok); font-size: 10px; }
+.proposal-list { display: flex; flex-direction: column; gap: 4px; margin-bottom: 6px; }
+.proposal-card { padding: 5px 7px; border: 1px solid var(--border); border-radius: 5px; cursor: pointer; }
+.proposal-card:hover { border-color: var(--accent); }
+.proposal-card.active { border-color: var(--accent); background: var(--accent-soft); }
+.proposal-card .proposal-head { display: flex; gap: 6px; align-items: center; }
+.proposal-card .proposal-head strong { flex: 1; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.proposal-card .muted { font-size: 10px; }
+.candidate-info { font-size: 11px; margin-bottom: 6px; }
+.layout-warning-items { display: flex; flex-wrap: wrap; gap: 4px; max-height: 90px; overflow: auto; padding-top: 4px; }
+
+/* Record-level candidate review: each row is one object/connection the user
+   can accept independently; nothing is pre-checked. */
+.candidate-review-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.candidate-select-all { display: flex; align-items: center; gap: 4px; font-size: 10px; color: var(--muted); cursor: pointer; }
+.candidate-select-all input { margin: 0; }
+.candidate-records { display: flex; flex-direction: column; gap: 2px; max-height: 190px; overflow: auto; margin-bottom: 6px; }
+.candidate-records .record-row { display: flex; align-items: center; gap: 6px; padding: 2px 4px; border-radius: 4px; font-size: 11px; }
+.candidate-records .record-row:hover { background: var(--accent-soft); }
+.candidate-records .record-row input { margin: 0; }
+.candidate-records .record-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.candidate-records .record-kind { font-size: 9px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.candidate-records .record-empty { font-size: 10px; color: var(--muted); padding: 2px 4px; }
+.agent-log { max-height: 260px; overflow: auto; border: 1px solid var(--border); border-radius: 4px; padding: 5px 6px; background: var(--bg); }
+.agent-log div { border-bottom: 1px dotted var(--border); padding: 2px 0; font-size: 11px; word-break: break-word; }
+.agent-log div:last-child { border-bottom: 0; }
+.agent-log .kind { color: var(--muted); font-size: 10px; margin-right: 4px; }
+
+.review-list { display: flex; flex-direction: column; gap: 6px; max-height: 300px; overflow: auto; margin-top: 6px; }
+.review-card { padding: 6px 7px; border: 1px solid var(--border); border-radius: 5px; overflow-wrap: anywhere; }
+.review-card > strong { display: block; margin-bottom: 2px; }
+.review-card .warn { color: var(--warn); }
+.review-raw { margin-top: 5px; }
+.review-raw summary { color: var(--muted); cursor: pointer; font-size: 10px; }
+.review-raw pre { max-height: 220px; overflow: auto; padding: 5px; background: var(--bg); border: 1px solid var(--border); border-radius: 3px; font: 10px/1.4 var(--vscode-editor-font-family, monospace); white-space: pre-wrap; word-break: break-word; }
+.hash-row { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 5px; margin-top: 4px; }
+.hash-row code { display: block; overflow-wrap: anywhere; white-space: pre-wrap; color: var(--muted); }
+
+.diff-area { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; height: 300px; background: var(--border); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.diff-pane { position: relative; min-width: 0; background: var(--bg); overflow: hidden; }
+.diff-label { position: absolute; z-index: 3; top: 5px; left: 5px; padding: 1px 5px; background: var(--panel); border: 1px solid var(--border); border-radius: 3px; font-size: 10px; }
+.diff-canvas { position: absolute; inset: 0; }
+.diff-summary { padding: 6px 10px; color: var(--muted); font-size: 10px; }
+.diff-list { padding: 0 10px 10px; }
+.diff-entry { display: flex; align-items: center; gap: 5px; padding: 3px 5px; border-bottom: 1px solid var(--border); cursor: pointer; }
+.diff-entry:hover { background: var(--accent-soft); }
+.diff-entry .diff-kind { flex: 0 0 auto; font-size: 9px; padding: 0 5px; border: 1px solid var(--border); border-radius: 8px; color: var(--muted); }
+.diff-entry .diff-label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.diff-entry.layout .diff-kind { color: var(--warn); border-color: var(--warn); }
+
+.statusbar {
+  flex: 0 0 auto;
+  display: flex; gap: 10px; align-items: center; padding: 3px 10px;
+  border-top: 1px solid var(--border); background: var(--panel); min-height: 26px;
+}
+.statusbar .grow { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lock { padding: 1px 6px; border-radius: 3px; border: 1px solid var(--border); white-space: nowrap; }
+.lock.ai { color: var(--warn); border-color: var(--warn); }
+.error { color: var(--bad); }
+.located { animation: locatePulse 700ms ease-out; }
+@keyframes locatePulse { from { box-shadow: 0 0 0 6px var(--accent-soft); } to { box-shadow: none; } }
+
+/* Canvas-first responsive layout.  In a VS Code editor group the webview can
+   easily be ~1000px wide once Explorer/Chat are open; reserving 232px + 340px
+   for both side panels left the drawing area around 420px.  Below the wide
+   threshold the inspector becomes an overlay drawer instead of a grid column,
+   so the canvas keeps its width. */
+@media (max-width: 1199px) {
+  .brand { min-width: 0; }
+  .brand-text .muted { display: none; }
+  .main {
+    position: relative;
+    /* JS overwrites this with an explicit pixel width so the drawer and the
+       offset consumers (zoom controls, toolbar, menu) always agree.  The value
+       here is only the pre-measurement default. */
+    --inspector-width: min(340px, 86%);
+    grid-template-columns: minmax(176px, 204px) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .library-section { padding: 8px 8px; }
+  .shape-library { gap: 4px; }
+  .shape-item { gap: 4px; padding: 4px 5px; font-size: 11px; }
+  .shape-preview { width: 15px; height: 12px; }
+  .shape-preview.text { line-height: 12px; }
+  .left-pane { grid-column: 1; grid-row: 1; }
+  .canvas-column { grid-column: 2; grid-row: 1; }
+  .right-pane {
+    position: absolute; z-index: 30; top: 0; right: 0; bottom: 0;
+    width: var(--inspector-width); border-left: 1px solid var(--border);
+    box-shadow: var(--shadow);
+  }
+  /* The drawer overlays the canvas, so the bottom-right zoom controls must
+     move into the still-visible part instead of sitting underneath it. */
+  .main.compact-inspector:not(.hide-right) .zoom-controls {
+    right: calc(var(--inspector-width) + 10px);
+  }
+  /* The hover dock sits at the bottom of the same canvas column the absolutely
+     positioned drawer overlays. It spans the full column, so its right-aligned
+     action column ends up painted *under* the drawer (z-index 30): the buttons
+     have real boxes but no visible pixels and no hit target, exactly the reported
+     "title visible, Pin/Ask missing" case. Reserve the drawer's width so the dock
+     content ends where the exposed drawing area ends. Only the partial-overlay
+     range needs this: below 621px Details is a full-canvas view and the dock is
+     covered entirely with the drawing it belongs to. */
+  @media (min-width: 621px) {
+    .main.compact-inspector:not(.hide-right) .hover-dock {
+      margin-right: var(--inspector-width);
+    }
+    /* The Fit notice shares the canvas column with the absolutely positioned
+       Details drawer. Its trailing recovery/dismiss controls were painted under
+       that drawer (same class of defect as the hover dock). Reserve the same
+       measured drawer width so the whole strip, including its controls, stays in
+       the exposed drawing area; the controls also stack there when narrow. */
+    .main.compact-inspector:not(.hide-right) .fit-notice {
+      margin-right: var(--inspector-width);
+    }
+    @media (max-width: 900px) {
+      .main.compact-inspector:not(.hide-right) .fit-notice {
+        align-items: flex-start;
+      }
+      .main.compact-inspector:not(.hide-right) .fit-notice .fit-notice-text {
+        flex: 1 1 100%;
+      }
+      .main.compact-inspector:not(.hide-right) .fit-notice .fit-notice-actions {
+        justify-content: flex-start;
+        flex: 1 1 100%; min-width: 0; max-width: 100%;
+      }
+      /* At the narrow end of the partial-overlay range the exposed strip can be
+         narrower than one button label. Never push the control under the drawer:
+         cap it to the strip and let its label wrap, so the whole button stays
+         visible and clickable instead of being clipped or covered. */
+      .main.compact-inspector:not(.hide-right) .fit-notice .fit-notice-actions .subtle {
+        min-width: 0; max-width: 100%; white-space: normal;
+      }
+    }
+    /* With the drawer open the dock can be narrow (viewport - library - drawer).
+       A two-column header would then squeeze the title into a handful of pixels
+       per line, so the header stacks: full-width title first, action row below it.
+       The actions are still siblings of the scrolling summary, never inside it. */
+    @media (max-width: 900px) {
+      .main.compact-inspector:not(.hide-right) .hover-dock .hover-dock-head {
+        grid-template-columns: minmax(0, 1fr);
+        row-gap: 4px;
+      }
+      .main.compact-inspector:not(.hide-right) .hover-dock .hover-dock-actions {
+        justify-content: flex-start;
+      }
+    }
+  }
+  /* Very narrow canvases cannot fit seven labels on one row: the bar keeps
+     wrapping and, once even that stops being readable, collapses to a single
+     always-visible Arrange entry whose menu holds every command. */
+  @media (max-width: 760px) {
+    .align-bar { gap: 2px; padding: 2px 4px; }
+    .align-bar button { padding: 1px 4px; }
+  }
+  .main.compact-inspector:not(.hide-right) .canvas-help {
+    max-width: max(120px, calc(100% - var(--inspector-width) - 150px));
+  }
+  .main.hide-left { grid-template-columns: 0 minmax(0, 1fr); }
+  .main.hide-right { grid-template-columns: minmax(176px, 204px) minmax(0, 1fr); }
+  .main.hide-left.hide-right { grid-template-columns: 0 minmax(0, 1fr); }
+  .diff-area { height: 220px; }
+}
+@media (max-width: 900px) {
+  .topbar { gap: 8px; flex-wrap: wrap; }
+  .tools { gap: 3px; }
+  .edit-target { margin-left: 0; order: 3; flex: 1 1 100%; }
+}
+@media (max-width: 620px) {
+  .topbar { flex-wrap: wrap; }
+  .edit-target { margin-left: 0; order: 3; width: 100%; }
+  .main {
+    grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr);
+    /* <=620px the inspector is a mutually exclusive view, not a drawer that
+       shares the strip: it takes the whole canvas column so the drawing area is
+       never reduced to a sliver.  The canvas keeps its full width underneath, so
+       closing Details restores the exact same frame (no stale inset). */
+    --inspector-width: 100%;
+  }
+  .main.hide-left, .main.hide-right, .main.hide-left.hide-right { grid-template-columns: minmax(0, 1fr); }
+  .left-pane { display: none; }
+  .main.narrow-library-open .left-pane {
+    display: flex; position: absolute; z-index: 25; left: 0; top: 0; bottom: 0;
+    width: min(82vw, 260px); border-right: 1px solid var(--border); box-shadow: var(--shadow);
+  }
+  .canvas-column { grid-column: 1; grid-row: 1; }
+  .right-pane { width: 100%; }
+  /* The in-drawer "back to canvas" control is only meaningful in this
+     mutually-exclusive mode; at wider widths the topbar toggle is enough. */
+  .tab-close { display: inline-flex; }
+  /* With no exposed strip left of a full-width drawer the zoom controls would
+     sit under it; keep them reachable on the canvas once Details is closed. */
+  .main.compact-inspector:not(.hide-right) .zoom-controls { right: auto; left: 10px; }
+  .main.compact-inspector:not(.hide-right) .canvas-help { display: none; }
+}
+
+/* Bounded current-layer loading.  The bar makes partial data explicit and
+   never lets one page be mistaken for the complete layer. */
+.level-page-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 8px 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--panel);
+  font-size: 11px;
+}
+.level-page-bar.hidden { display: none; }
+.level-page-text { flex: 1; min-width: 0; color: var(--muted); }
+.level-page-bar button { flex: none; }
+.level-page-bar button:disabled { opacity: 0.55; cursor: default; }
+.level-page-bar button.hidden { display: none; }

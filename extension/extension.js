@@ -2,48 +2,32 @@
 
 // Contact: yuairtl@outlook.com
 'use strict';
-// extension.js — Vivado Project Explorer 主入口（纯磁盘模式，不依赖 Vivado）
-// 数据来源：
-//   1) xprreader.js 解析 .xpr（未压缩 XML）拿 TopModule（顶层名）+ part；
-//   2) xprreader.js 遍历 <proj>.srcs/sources_1、constrs_1 拿真实 HDL/XDC 文件清单；
-//   3) rtlparser.js 自行读取上述 HDL 文本，构建模块例化层次树（top→子模块→IP 内部）。
-// 整个流程不调用 Vivado，无 license 要求，不修改工程。
+// extension.js — Airtl Project Explorer 主入口（纯磁盘模式，不依赖 Vivado）
+// 数据来源：原生 airtl-daemon 解析 .xpr / Tcl / HDL 源码并构建模块例化层次树。
 
 const vscode = require('vscode');
 const path = require('path');
 const fs = require('fs');
-const { t } = require('./l10n');
-const analysisContext = require('./analysisContext');
+const { t } = require('./core/l10n');
+const analysisContext = require('./core/analysisContext');
+const { pathKey } = require('./core/pathKey');
+const { isToolchainMissingError } = require('./core/aiErrors');
 
-// ── 启动打点（同步落盘，硬崩溃也不丢）：诊断「打开就闪退」用 ──
-// 写到 os.tmpdir()/vivado-ext-boot.log；每一步 appendFileSync，SIGABRT 前的内容也在盘上。
-const _BOOTLOG = (() => { try { return require('path').join(require('os').tmpdir(), 'vivado-ext-boot.log'); } catch (e) { return null; } })();
-function boot(msg) {
-  try { if (_BOOTLOG) fs.appendFileSync(_BOOTLOG, new Date().toISOString() + ' ' + msg + '\n'); } catch (e) { }
-}
-// 未捕获异常/未决 Promise：先记录，避免 Node 默认 abort() 直接打挂扩展宿主（134 崩溃）
-try {
-  process.on('uncaughtException', (e) => boot('UNCAUGHT: ' + (e && (e.stack || e.message) || e)));
-  process.on('unhandledRejection', (r) => boot('UNHANDLED-REJECTION: ' + (r && (r.stack || r.message) || r)));
-} catch (e) { }
-boot('--- module load start ---');
-
-// 层次树走 rtltree.js：它只做文件 I/O + 进程级缓存 + 组合，算法全在 C++（Airtl）。
-// rtlparser.js（473 行，含算法实现）不随包发布，只留在开发树当差分测试的 JS 参照。
-// 树视图与 BD 面板共用同一个长驻 C++ handle（gp.loadGraph / airtl.graphHierarchy）。
-// 【为什么合并】原先树视图走 rtltree.buildModuleDefs（JS 轻量解析 + 进程级缓存），
-// BD 面板走 airtl.graphLoad（C++ full 解析）——两条路产出同一份 moduleDefs 却是两套
-// 实现，行为还会分叉：generate-for 在 C++ 侧展开成 N 个实例、JS 侧只提 1 个，
-// 用户在两个视图里看到不同的树。合并后一套实现、行为天然一致。
-const gp = require('./ui_design/graphProvider');
-const airtl = require(path.join(__dirname, 'Airtl', 'index.js'));
-boot('require rtlparser ok');
-const ps = require('./projectSource');
-boot('require projectSource ok');
-const { moduleIconId, isGeneratedHdlPath, moduleKindTag } = require('./iconRules');
-const { SystemVerilogLanguageService } = require('./svLanguageService');
-const { createProviders: createSvLanguageProviders } = require('./svLanguageFeatures');
-boot('require iconRules ok');
+// 树视图与 BD 面板共用同一个长驻原生 C++ handle（gp.loadGraph / airtl.graphHierarchy）。
+const gp = require('./rtl-view/bd-layout-routing/graphProvider');
+const airtl = require('./core/native-bridge/index.js');
+const ps = require('./rtl-view/source-tree/projectSource');
+const { moduleIconId, isGeneratedHdlPath, moduleKindTag } = require('./rtl-view/source-tree/iconRules');
+const { SystemVerilogLanguageService } = require('./hdl/sv/svLanguageService');
+const { createProviders: createSvLanguageProviders } = require('./hdl/sv/svLanguageFeatures');
+// VHDL is a peer language front end (an Airtl-owned C/C++ worker), never routed
+// through Slang. These services stay inert until a VHDL document or project is
+// present, so the SystemVerilog path is unchanged.
+const { createHdlAnalysisContext, editorContext, resolveEditorTarget } = require('./hdl/common/analysisContext');
+const { VhdlFrontendClient } = require('./hdl/vhdl/vhdlFrontendClient');
+const { HdlAnalysisCoordinator } = require('./hdl/common/analysisCoordinator');
+const { VhdlLanguageService } = require('./hdl/vhdl/vhdlLanguageService');
+const { createProviders: createVhdlLanguageProviders } = require('./hdl/vhdl/vhdlLanguageFeatures');
 
 function basename(p) {
   if (!p) return '';
@@ -67,7 +51,7 @@ function workspaceRoots() {
 }
 function workspaceRoot() { const r = workspaceRoots(); return r.length ? r[0] : null; }
 function modeLabel(mode) {
-  return mode === 'tcl' ? t('Tcl 脚本（含 top 指定）', 'Tcl script (with top directive)') : mode === 'source' ? t('HDL 源文件', 'HDL source file') : t('.xpr 工程', '.xpr project');
+  return mode === 'tcl' ? t('Tcl 脚本（IC / FPGA）', 'Tcl script (IC / FPGA)') : mode === 'source' ? t('HDL 源文件', 'HDL source file') : t('.xpr 工程', '.xpr project');
 }
 function modeIconId(mode) {
   return mode === 'tcl' ? 'file-code' : mode === 'source' ? 'symbol-class' : 'file';
@@ -77,7 +61,7 @@ function modeTag(mode) {
 }
 // 同步解析当前来源（不弹窗，getChildren 显示用）：只读缓存，跨模式，校验文件仍存在。
 async function resolveProjectSource() {
-  const session=require('./designSession'),state=session.read()||await session.readReady();
+  const session=require('./core/designSession'),state=session.read()||await session.readReady();
   return state?.source||null;
 }
 // 兼容旧命令：返回当前来源文件路径（xpr / tcl / 源文件 统一）
@@ -89,13 +73,14 @@ async function resolveProjectXpr() {
 async function scanAllSources() {
   const roots = workspaceRoots();
   if (!roots.length) return { xpr: [], tcl: [], source: [] };
-  return ps.discoverAllAsync(roots, 3);
+  return ps.discoverAllAsync(roots, 5);
 }
 
 // ---------- 树节点 ----------
 class InfoNode extends vscode.TreeItem {
-  constructor(msg) {
+  constructor(msg, id = '') {
     super(msg, vscode.TreeItemCollapsibleState.None);
+    if (id) this.id = id;
     this.contextValue = 'info';
     this.iconPath = new vscode.ThemeIcon('info');
   }
@@ -106,6 +91,7 @@ class ErrorNode extends vscode.TreeItem {
     super(stale
       ? t('刷新失败，显示上次成功结果', 'Refresh failed; showing last valid result')
       : t('Vivado 读取失败', 'Vivado load failed'), vscode.TreeItemCollapsibleState.None);
+    this.id = stale ? 'airtl:src:err:stale' : 'airtl:src:err:fatal';
     this.contextValue = stale ? 'stale' : 'error';
     this.description = msg.length > 120 ? msg.slice(0, 120) + '…' : msg;
     this.tooltip = msg;
@@ -132,10 +118,18 @@ class ProjectSourceTreeProvider {
     if (element instanceof SourceGroupNode) {
       const list = this.sources[element.mode] || [];
       const cur = this.currentSource;
-      const nodes = list.map(candidate => new SourceItemNode(
-        element.mode, candidate, !!(cur && cur.mode === element.mode && cur.path === candidate.path)));
-      if (element.mode === 'source') nodes.push(new SourceBrowseNode());
-      return nodes.length ? nodes : [new InfoNode(t('（未扫描到）', '(No files found)'))];
+      const seen = new Map();
+      const nodes = list.map(candidate => {
+        const baseId = `airtl:sel:item:${element.mode}:${pathKey(candidate.path || '')}`;
+        const n = seen.get(baseId) || 0;
+        seen.set(baseId, n + 1);
+        return new SourceItemNode(
+          element.mode, candidate, !!(cur && cur.mode === element.mode && cur.path && candidate.path && pathKey(cur.path) === pathKey(candidate.path)),
+          n ? `${baseId}#${n}` : baseId
+        );
+      });
+      if (element.mode === 'source' || element.mode === 'tcl') nodes.push(new SourceBrowseNode(element.mode));
+      return nodes.length ? nodes : [new InfoNode(t('（未扫描到）', '(No files found)'), `airtl:sel:empty:${element.mode}`)];
     }
     return [
       new SourceCurrentNode(this.currentSource),
@@ -149,6 +143,7 @@ class SourceCurrentNode extends vscode.TreeItem {
     super(cur
       ? t('当前来源：', 'Current source: ') + modeTag(cur.mode) + ' ' + basename(cur.path)
       : t('尚未选择工程来源', 'No project source selected'), vscode.TreeItemCollapsibleState.None);
+    this.id = 'airtl:sel:current';
     this.contextValue = 'sourceCurrent';
     this.iconPath = new vscode.ThemeIcon(cur ? 'check' : 'info');
     this.description = cur ? vscode.workspace.asRelativePath(cur.path) : '';
@@ -159,7 +154,8 @@ class SourceCurrentNode extends vscode.TreeItem {
 class SourceGroupNode extends vscode.TreeItem {
   constructor(mode, n) {
     super(modeLabel(mode) + '  (' + n + ')',
-      n || mode === 'source' ? vscode.TreeItemCollapsibleState.Expanded : vscode.TreeItemCollapsibleState.None);
+      n || mode === 'source' || mode === 'tcl' ? vscode.TreeItemCollapsibleState.Expanded : vscode.TreeItemCollapsibleState.None);
+    this.id = 'airtl:sel:grp:' + mode;
     this.contextValue = 'sourceGroup';
     this.mode = mode;
     this.iconPath = new vscode.ThemeIcon(modeIconId(mode));
@@ -167,8 +163,9 @@ class SourceGroupNode extends vscode.TreeItem {
 }
 // 候选文件节点：点击即用该来源
 class SourceItemNode extends vscode.TreeItem {
-  constructor(mode, cand, isCurrent) {
+  constructor(mode, cand, isCurrent, itemId = '') {
     super(basename(cand.path), vscode.TreeItemCollapsibleState.None);
+    this.id = itemId || `airtl:sel:item:${mode}:${pathKey(cand.path || '')}`;
     this.contextValue = 'sourceItem';
     this.mode = mode;
     this.cand = cand;
@@ -180,14 +177,23 @@ class SourceItemNode extends vscode.TreeItem {
     this.command = { command: 'vivadoProjectExplorer.useSource', title: t('使用此来源', 'Use this source'), arguments: [{ mode, path: cand.path }] };
   }
 }
-// source 类别的兜底项：浏览任意 HDL（工作区扫描可能不含目标）
+// tcl / source 类别的兜底项：浏览不在工作区自动扫描范围内的脚本或 HDL 源文件
 class SourceBrowseNode extends vscode.TreeItem {
-  constructor() {
-    super(t('浏览选择源文件…', 'Browse for an HDL source…'), vscode.TreeItemCollapsibleState.None);
+  constructor(mode = 'source') {
+    const isTcl = mode === 'tcl';
+    super(isTcl ? t('浏览选择 Tcl 脚本…', 'Browse for a Tcl script…') : t('浏览选择源文件…', 'Browse for an HDL source…'),
+      vscode.TreeItemCollapsibleState.None);
+    this.id = 'airtl:sel:browse:' + mode;
     this.contextValue = 'sourceItem';
     this.iconPath = new vscode.ThemeIcon('folder-opened');
-    this.tooltip = t('选择一个不在工作区扫描范围内的 HDL 文件作为顶层', 'Choose a top-level HDL file outside the workspace scan');
-    this.command = { command: 'vivadoProjectExplorer.useSource', title: t('浏览源文件', 'Browse HDL files'), arguments: [{ mode: 'source', browse: true }] };
+    this.tooltip = isTcl
+      ? t('选择一个不在工作区扫描范围内的 Tcl 工程或综合脚本', 'Choose a Tcl project or synthesis script outside the workspace scan')
+      : t('选择一个不在工作区扫描范围内的 HDL 文件作为顶层', 'Choose a top-level HDL file outside the workspace scan');
+    this.command = {
+      command: 'vivadoProjectExplorer.useSource',
+      title: isTcl ? t('浏览 Tcl 脚本', 'Browse Tcl scripts') : t('浏览源文件', 'Browse HDL files'),
+      arguments: [{ mode, browse: true }],
+    };
   }
 }
 
@@ -195,10 +201,12 @@ class ModuleNode extends vscode.TreeItem {
   // node: { module, instance, file, kind, children }  kind: 'module' | 'primitive' | 'undefined'
   // isRoot: 该节点是某棵树的顶层（Design root / 每个仿真顶层）
   // vivadoTops: Set<string> —— Vivado 明确指定的顶层（sim_1/sources_1 fileset 的 TopModule）
-  constructor(node, isRoot, vivadoTops) {
+  constructor(node, isRoot, vivadoTops, sectionKind = 'design', itemId = '') {
     const hasChildren = node.children && node.children.length > 0;
     const label = isRoot ? node.module : node.instance;
     super(label, hasChildren ? vscode.TreeItemCollapsibleState.Collapsed : vscode.TreeItemCollapsibleState.None);
+    this.sectionKind = sectionKind || 'design';
+    this.id = itemId || `airtl:src:${this.sectionKind}:${node.nodeId || node.path || nodeKeyOf(node)}`;
     this.contextValue = 'module';
     this.moduleName = node.module;
     this.instanceName = node.instance;
@@ -227,6 +235,7 @@ class ModuleNode extends vscode.TreeItem {
 class SectionNode extends vscode.TreeItem {
   constructor(kind, label) {
     super(label, vscode.TreeItemCollapsibleState.Expanded);
+    this.id = 'airtl:src:sec:' + kind;
     this.contextValue = 'section';
     this.kind = kind; // 'design' | 'sim' | 'xdc'
     this.iconPath = new vscode.ThemeIcon(kind === 'design' ? 'circuit-board' : kind === 'sim' ? 'beaker' : 'file-binary');
@@ -235,8 +244,9 @@ class SectionNode extends vscode.TreeItem {
 
 // 文件目录树的中间目录节点（仿真/XDC 按目录层级展开）
 class FolderNode extends vscode.TreeItem {
-  constructor(name, sub) {
+  constructor(name, sub, itemId = '') {
     super(name, vscode.TreeItemCollapsibleState.Collapsed);
+    this.id = itemId || ('airtl:src:folder:' + name);
     this.contextValue = 'folder';
     this.sub = sub; // buildFileTree 产生的中间节点
     this.iconPath = new vscode.ThemeIcon('folder');
@@ -244,10 +254,11 @@ class FolderNode extends vscode.TreeItem {
 }
 
 // 文件叶子节点（仿真 TB / XDC 约束），单击/双击打开文件
-// file: { path, display, type, isTarget? }  display 是 xprreader 算好的宏展开相对路径
+// file: { path, display, type, isTarget? }  display 是原生工程解析算好的宏展开相对路径
 class FileNode extends vscode.TreeItem {
-  constructor(file) {
+  constructor(file, itemId = '') {
     super(basename(file.path), vscode.TreeItemCollapsibleState.None);
+    this.id = itemId || ('airtl:src:file:' + pathKey(file.path || ''));
     this.contextValue = 'file';
     this.filePath = file.path;
     this.iconPath = new vscode.ThemeIcon(file.type === 'XDC' ? 'file-binary' : 'file-code');
@@ -266,7 +277,7 @@ class FileNode extends vscode.TreeItem {
 }
 
 // 把文件列表转成目录层级树（供 XDC 等分组显示）。
-// 不再猜 `.srcs/` 截取——直接使用 xprreader 算好的 display 字段（宏展开后的相对路径），
+// 直接使用原生工程解析算好的 display 字段（宏展开后的相对路径），
 // 没有 display 时退回文件名的上一级目录（相对显示）。
 // 返回中间节点数组：[{ name, children, isFile:false }, ..., { name, file, children: [], isFile:true }]
 function buildFileTree(files) {
@@ -287,10 +298,7 @@ function buildFileTree(files) {
 }
 
 // ---------- 树视图共用的 C++ handle 辅助 ----------
-
-// 从 TB 文件取顶层模块名并展开成树。对应原 rtlparser.buildSimTreeFromDefs。
-// 【mtime/size 记忆在 C++ 侧】GraphStore 自己按 mtime/size 判失效，
-// 不需要 JS 再维护一份 _simTopMemo。
+// GraphStore 按内容摘要/mtime 判失效，无需 JS 额外缓存。
 // ---------- TreeDataProvider ----------
 class VivadoTreeProvider {
   constructor() {
@@ -301,12 +309,13 @@ class VivadoTreeProvider {
     this.proj = null;     // 缓存的工程清单（含 xpr 路径与 mtime），避免每次刷新都重走磁盘遍历
     this.graph = null;    // 长驻 C++ handle（gp.loadGraph 的结果）——一次解析、多树复用
     this.error = null;
-    this.expanded = new Set(); // 用户通过 chevron 展开的节点 key，刷新/撤销双击时保持展开状态
-    this.itemCache = new Map();  // cacheKey -> ModuleNode（跨 refresh 复用对象引用，避免整树重绘闪烁）
-    this.forceFreshKey = null;   // 需要强制新建对象（撤销双击开合）的节点 key
-    this.dataStamp = 0;          // setData 时自增，作废缓存（数据真变了才重建节点）
+    this.expanded = new Set(); // 用户通过 chevron 展开的节点 key，刷新时保持展开状态
+    this.itemCache = new Map();  // cacheKey -> ModuleNode（跨 refresh 严格复用稳定节点引用，1:1 绑定 Layer 0 不可变节点身份）
+    this.dataStamp = 0;          // setData 时自增，仅当底层快照真变更时重建缓存
+    this.sectionNodes = new Map(['design', 'sim', 'xdc'].map(kind => [kind, new SectionNode(kind,
+      kind === 'design' ? 'Design Sources' : kind === 'sim' ? 'Simulation Sources' : 'Constraints')]));
   }
-  refresh() { this._onDidChange.fire(); }
+  refresh(element) { this._onDidChange.fire(element); }
   setData(d, files, graph) { this.data = d; this.files = files; this.graph = graph || null; this.error = null; this.dataStamp++; this.itemCache.clear(); this.refresh(); }
   setError(e) { this.error = e; this.refresh(); }
   getTreeItem(e) { return e; }
@@ -318,24 +327,23 @@ class VivadoTreeProvider {
     const f = this.files;
     return f && f.simTop ? new Set([f.simTop]) : new Set();
   }
-  // 创建/复用节点：普通节点复用缓存对象（同引用 → VSCode 不重绘，消除闪烁）；
-  // forceFreshKey 命中的节点强制新建（其 Collapsed/Expanded 状态才会被应用，用于撤销双击开合）。
+  // 创建/复用节点：严格绑定 Layer 0 稳定节点身份（sectionKind + nodeId/path），保证 TreeItem.id 与对象引用跨并发点击恒定。
   // tops: 可选覆盖 vivadoTops()——Design root 应传 {designTop}，其他默认用 {simTop}
-  makeNode(cell, isRoot, tops) {
+  makeNode(cell, isRoot, tops, sectionKind = 'design', disambig = '') {
+    const sec = sectionKind || 'design';
     const key = nodeKeyOf(cell);
-    // 缓存键必须包含 tops 集合——否则同一个 cell（如 udp_look_back 既是 Design root 又是
-    // 仿真顶层）会命中同一缓存实例，复用在 Design 树里创建的 verified 图标，串台到仿真树。
+    const stableRef = cell.nodeId || cell.path || key;
+    const itemId = `airtl:src:${sec}:${stableRef}${disambig ? '#' + disambig : ''}`;
     const topsKey = tops ? Array.from(tops).sort().join('|') : 'default';
-    const cacheKey = this.dataStamp + '|' + topsKey + '|' + key + '|' + (cell.kind || '') + '|' + (cell.file || '')
+    const cacheKey = this.dataStamp + '|' + itemId + '|' + topsKey + '|' + (cell.kind || '') + '|' + (cell.file || '')
       + '|' + (cell.line || 0) + '|' + (cell.instanceFile || '') + '|' + (cell.instanceLine || 0)
       + '|' + (cell.children ? cell.children.length : -1);
-    let mn = (this.forceFreshKey === key) ? null : this.itemCache.get(cacheKey);
+    let mn = this.itemCache.get(cacheKey);
     if (!mn) {
-      mn = new ModuleNode(cell, isRoot, tops || this.vivadoTops());
+      mn = new ModuleNode(cell, isRoot, tops || this.vivadoTops(), sec, itemId);
       this.itemCache.set(cacheKey, mn);
     }
-    if (this.forceFreshKey === key) this.forceFreshKey = null; // 只强制一次
-    // 展开状态始终以 provider.expanded 为准（chevron 用户行为 / 双击撤销都走这里）
+    // 展开状态始终以 provider.expanded 为准（chevron 用户行为记入 expanded）
     if (cell.children && cell.children.length) {
       mn.collapsibleState = this.expanded.has(key)
         ? vscode.TreeItemCollapsibleState.Expanded
@@ -345,6 +353,56 @@ class VivadoTreeProvider {
     }
     return mn;
   }
+  makeNodeList(cells, isRoot, tops, sectionKind = 'design') {
+    const seen = new Map();
+    return (cells || []).map(cell => {
+      const ref = cell.nodeId || cell.path || nodeKeyOf(cell);
+      const count = seen.get(ref) || 0;
+      seen.set(ref, count + 1);
+      return this.makeNode(cell, isRoot, tops, sectionKind, count ? String(count) : '');
+    });
+  }
+  findNodeById(nodeId) {
+    if (!this.data?.root || typeof nodeId !== 'string') return null;
+    const visit = cell => {
+      if (!cell) return null;
+      if ((cell.nodeId || cell.id || cell.path || '') === nodeId) return cell;
+      for (const child of cell.children || []) {
+        const found = visit(child);
+        if (found) return found;
+      }
+      return null;
+    };
+    return visit(this.data.root);
+  }
+  findParentOf(target) {
+    if (!this.data?.root || !target) return null;
+    const visit = (cell, parent) => {
+      if (cell === target) return parent;
+      for (const child of cell.children || []) {
+        const found = visit(child, cell);
+        if (found) return found;
+      }
+      return null;
+    };
+    return visit(this.data.root, null);
+  }
+  treeItemForNode(nodeId) {
+    const cell = this.findNodeById(nodeId);
+    if (!cell) return null;
+    const isRoot = cell === this.data.root;
+    const tops = isRoot && this.files?.designTop ? new Set([this.files.designTop]) : undefined;
+    return this.makeNode(cell, isRoot, tops, 'design');
+  }
+  getParent(element) {
+    if (!(element instanceof ModuleNode) || !this.data?.root) return undefined;
+    const sec = element.sectionKind || 'design';
+    const parent = this.findParentOf(element.cell);
+    if (!parent) return this.sectionNodes.get(sec);
+    const isRoot = parent === this.data.root;
+    const tops = isRoot && sec === 'design' && this.files?.designTop ? new Set([this.files.designTop]) : undefined;
+    return this.makeNode(parent, isRoot, tops, sec);
+  }
   async getChildren(element) {
     // 根只展示工程内容；工程来源由同一侧栏中的独立视图管理。
     if (!element) {
@@ -352,14 +410,10 @@ class VivadoTreeProvider {
       if (this.error) out.push(new ErrorNode(this.error, !!this.data));
       if (!this.data) {
         if (!this.error)
-          out.push(new InfoNode(t('请在「工程选择」视图中选择 .xpr / Tcl / HDL 来源。', 'Choose an XPR, Tcl, or HDL source in the Project Selection view.')));
+          out.push(new InfoNode(t('请在「工程选择」视图中选择 .xpr / Tcl / HDL 来源。', 'Choose an XPR, Tcl, or HDL source in the Project Selection view.'), 'airtl:src:info:choose'));
         return out;
       }
-      out.push(
-        new SectionNode('design', 'Design Sources'),
-        new SectionNode('sim', 'Simulation Sources'),
-        new SectionNode('xdc', 'Constraints'),
-      );
+      out.push(this.sectionNodes.get('design'), this.sectionNodes.get('sim'), this.sectionNodes.get('xdc'));
       return out;
     }
     if (element instanceof SectionNode) {
@@ -367,26 +421,34 @@ class VivadoTreeProvider {
         // Design Sources root 只用 designTop 标 verified（避免 simulation top 串台）
         const f = this.files;
         const designTops = f && f.designTop ? new Set([f.designTop]) : this.vivadoTops();
-        return [this.makeNode(this.data.root, true, designTops)];
+        return [this.makeNode(this.data.root, true, designTops, 'design')];
       }
       if (element.kind === 'sim') {
         const roots = this.treeProjection?.simulation || [];
-        return roots.length ? roots.map(root => this.makeNode(root, true))
-          : [new InfoNode(t('（无仿真顶层）', '(No simulation tops)'))];
+        return roots.length ? this.makeNodeList(roots, true, undefined, 'sim')
+          : [new InfoNode(t('（无仿真顶层）', '(No simulation tops)'), 'airtl:src:info:nosim')];
       }
-      // Constraints 分组：Vivado 形式——直接列 XDC 文件（不嵌套目录），target 标 [target]。
-      // display 字段（xprreader 算好的宏展开相对路径）放到 description 里展示完整位置。
+      // Constraints 分组：直接列 XDC 文件（不嵌套目录），target 标 [target]。
+      // display 字段放到 description 里展示完整位置。
       const files = element.kind === 'xdc' ? ((this.files && this.files.xdcFiles) || []) : [];
       if (files.length === 0) {
-        return [new InfoNode(t('（无 XDC 约束文件）', '(No XDC constraint files)'))];
+        return [new InfoNode(t('（无 XDC 约束文件）', '(No XDC constraint files)'), 'airtl:src:info:noxdc')];
       }
-      return files.map(f => new FileNode(f));
+      const seen = new Map();
+      return files.map(f => {
+        const baseId = `airtl:src:xdc:${pathKey(f.path || '')}`;
+        const n = seen.get(baseId) || 0;
+        seen.set(baseId, n + 1);
+        return new FileNode(f, n ? `${baseId}#${n}` : baseId);
+      });
     }
     if (element instanceof FolderNode) {
-      return (element.sub.children || []).map(n => n.isFile ? new FileNode(n.file) : new FolderNode(n.name, n));
+      return (element.sub.children || []).map((n, idx) => n.isFile
+        ? new FileNode(n.file, `${element.id}/file:${pathKey(n.file.path || '')}#${idx}`)
+        : new FolderNode(n.name, n, `${element.id}/${n.name}#${idx}`));
     }
     if (element instanceof ModuleNode) {
-      return (element.cell.children || []).map(n => this.makeNode(n, false));
+      return this.makeNodeList(element.cell.children || [], false, undefined, element.sectionKind || 'design');
     }
     return [];
   }
@@ -395,39 +457,135 @@ class VivadoTreeProvider {
 // ---------- 激活 ----------
 function activate(context) {
   if (airtl.__shutdown) context.subscriptions.push({ dispose: () => airtl.__shutdown() });
-  boot('activate() start');
   context.subscriptions.push(vscode.commands.registerCommand('airtl.focus', () =>
     vscode.commands.executeCommand('workbench.view.extension.airtl')));
   const provider = new VivadoTreeProvider();
   const sourceProvider = new ProjectSourceTreeProvider();
-  const session = require('./designSession');
+  const session = require('./core/designSession');
   context.subscriptions.push({dispose(){session.dispose();}});
   const treeView = vscode.window.createTreeView('vivadoProjectExplorer', { treeDataProvider: provider });
   context.subscriptions.push(treeView);
   const sourceTreeView = vscode.window.createTreeView('vivadoProjectSource', { treeDataProvider: sourceProvider });
   context.subscriptions.push(sourceTreeView);
-  boot('createTreeView ok');
 
   const outCh = vscode.window.createOutputChannel('Vivado Project Explorer');
-  const svLanguageService = new SystemVerilogLanguageService(vscode, { output: outCh });
+  const dshRuntime = require('./ai/dsh/extensionRuntime').registerDshRuntime({
+    context, vscode, output: outCh,
+    getSelectedAiTool: () => require('./ai/backends/aiBridge').getSelectedTool(vscode),
+  });
+  const { ArchitectureCompatAdapter } = require('./compat/architectureCompat');
+  dshRuntime.attachArchitectureCompat(new ArchitectureCompatAdapter({
+    adapter: dshRuntime.adapter,
+    projectBindings: dshRuntime.projectBindings,
+    getRuntimeMode: dshRuntime.getRuntimeMode,
+    getWorkspaceDir: () => workspaceRoot() || '',
+    output: outCh,
+    onToolchainMissing: err => dshRuntime.promptToolchainMissing?.(err),
+  }));
+  const { BoundedFileWatcherPool } = require('./core/fileWatcherPool');
+  const fileWatcherPool = new BoundedFileWatcherPool(vscode, {
+    output: outCh,
+    getWorkspaceRoots: workspaceRoots,
+  });
+  context.subscriptions.push(fileWatcherPool);
+  const svLanguageService = new SystemVerilogLanguageService(vscode, { output: outCh, watcherPool: fileWatcherPool });
+  // Pure UI unsaved line-drift log per open dirty document for Layer 0 -> Layer 4 navigation.
+  const dirtyLineEdits = new Map();
+  let vhdlService = null;
+  let hdlCoordinator = null;
+  let lastSessionProjectKey = null;
   context.subscriptions.push(session.subscribe(state=>{
-    if(!state){provider.setData(null);provider.proj=null;provider.treeProjection=null;svLanguageService.setProject(null);return;}
+    dshRuntime.setProjectContext(state || null);
+    if(!state){
+      lastSessionProjectKey = null;
+      provider.setData(null);provider.proj=null;provider.treeProjection=null;svLanguageService.setProject(null);
+      if(vhdlService)vhdlService.project=null;
+      if(hdlCoordinator){
+        hdlCoordinator.invalidate([], 'project-switch');
+        void hdlCoordinator.disposeProject().catch(() => {});
+      }
+      return;
+    }
     const {proj,graph,hierarchy,treeProjection}=state;
+    const nextProjectKey = proj ? (proj.srcKey || proj.name || '') : null;
+    if (lastSessionProjectKey !== null && nextProjectKey !== lastSessionProjectKey) {
+      if (hdlCoordinator && (!hdlCoordinator.published || !graph || hdlCoordinator.published.graphHandle !== graph.handle)) {
+        hdlCoordinator.invalidate([], 'project-switch');
+        void hdlCoordinator.disposeProject().catch(() => {});
+      }
+    }
+    lastSessionProjectKey = nextProjectKey;
     provider.proj=proj;provider.treeProjection=treeProjection;svLanguageService.setProject(proj,graph.compilationContext);
-    provider.setData(hierarchy,{srcFiles:proj.srcFiles,simFiles:proj.simFiles,xdcFiles:proj.xdcFiles,ipFiles:proj.ipFiles,simTop:proj.simTop,designTop:proj.designTop},graph);
+    // VHDL editor providers read the same captured project context the graph
+    // publication used; they never reload a project or run layout.
+    if (vhdlService) vhdlService.project = proj;
+    provider.setData(hierarchy,{srcFiles:proj.srcFiles,simFiles:proj.simFiles,xdcFiles:proj.xdcFiles,ipFiles:proj.ipFiles,simTop:proj.simTop,designTop:proj.designTop||proj.top||(hierarchy&&hierarchy.top)||''},graph);
+    // Only a VHDL-owned project with a verified snapshot opts into the fact-backed
+    // Block Design scene; SV-top projects with generated IP .vhd keep Slang.
+    graph.vhdlProject = typeof state.vhdlProject === 'boolean'
+      ? state.vhdlProject
+      : Boolean(projectUsesVhdl(state.proj, state.hierarchy) && !slangResolvedTop(state.hierarchy));
+    graph.hdlFacts = typeof state.hdlFacts === 'boolean'
+      ? state.hdlFacts
+      : Boolean(vhdlSelection(state));
   }));
   context.subscriptions.push({ dispose: () => svLanguageService.dispose() });
   context.subscriptions.push(...createSvLanguageProviders(vscode, svLanguageService));
   if (typeof vscode.workspace.onDidOpenTextDocument === 'function')
     context.subscriptions.push(vscode.workspace.onDidOpenTextDocument(document => svLanguageService.schedule(document)));
   if (typeof vscode.workspace.onDidChangeTextDocument === 'function')
-    context.subscriptions.push(vscode.workspace.onDidChangeTextDocument(event => svLanguageService.schedule(event.document)));
+    context.subscriptions.push(vscode.workspace.onDidChangeTextDocument(event => {
+      svLanguageService.schedule(event.document);
+      const fsPath = event?.document?.uri?.fsPath;
+      if (fsPath) {
+        const key = pathKey(fsPath);
+        if (Array.isArray(event.contentChanges) && event.contentChanges.length) {
+          let list = dirtyLineEdits.get(key);
+          if (!list) { list = []; dirtyLineEdits.set(key, list); }
+          for (const change of event.contentChanges) {
+            if (!change?.range) continue;
+            const oldLines = (change.range.end.line || 0) - (change.range.start.line || 0);
+            const text = typeof change.text === 'string' ? change.text : '';
+            let newLines = 0;
+            for (let i = 0; i < text.length; ++i) if (text.charCodeAt(i) === 10) ++newLines;
+            const delta = newLines - oldLines;
+            if (delta !== 0) {
+              list.push({
+                startLine: (change.range.start.line || 0) + 1,
+                endLine: (change.range.end.line || 0) + 1,
+                startCol: change.range.start.character || 0,
+                delta,
+              });
+              if (list.length > 4096) list.splice(0, list.length - 4096);
+            }
+          }
+        } else if (!event.document.isDirty) {
+          dirtyLineEdits.delete(key);
+        }
+        dshRuntime.pushDirtyFiles([fsPath], Boolean(event.document.isDirty || (Array.isArray(event.contentChanges) && event.contentChanges.length > 0)));
+      }
+    }));
   if (typeof vscode.workspace.onDidCloseTextDocument === 'function')
-    context.subscriptions.push(vscode.workspace.onDidCloseTextDocument(document => svLanguageService.close(document)));
+    context.subscriptions.push(vscode.workspace.onDidCloseTextDocument(document => {
+      svLanguageService.close(document);
+      if (document?.uri?.fsPath) {
+        dirtyLineEdits.delete(pathKey(document.uri.fsPath));
+        dshRuntime.pushDirtyFiles([document.uri.fsPath], false);
+      }
+    }));
   if (typeof vscode.workspace.onDidSaveTextDocument === 'function')
     context.subscriptions.push(vscode.workspace.onDidSaveTextDocument(document => {
+      if (document?.uri?.fsPath) {
+        dirtyLineEdits.delete(pathKey(document.uri.fsPath));
+        dshRuntime.pushDirtyFiles([document.uri.fsPath], false);
+      }
       if (svLanguageService.shouldLintVendorOnSave(document))
         void svLanguageService.runVendorLint(document).catch(error => outCh.appendLine('[vendor-lint] ' + error.message));
+    }));
+  if (typeof vscode.window.onDidChangeVisibleTextEditors === 'function')
+    context.subscriptions.push(vscode.window.onDidChangeVisibleTextEditors(editors => {
+      const panels = (editors || []).map(ed => ed?.document?.uri?.fsPath).filter(Boolean);
+      dshRuntime.pushVisiblePanels(panels);
     }));
   if (typeof vscode.workspace.onDidChangeConfiguration === 'function')
     context.subscriptions.push(vscode.workspace.onDidChangeConfiguration(event => {
@@ -435,6 +593,168 @@ function activate(context) {
         svLanguageService.onConfigurationChanged();
     }));
   for (const document of vscode.workspace.textDocuments || []) svLanguageService.schedule(document);
+
+  // ── VHDL semantic services (Airtl C/C++ frontend) ──
+  // Activation never waits for VHDL analysis: absence or failure of the
+  // frontend leaves SV functionality untouched and reports VHDL as unavailable.
+  const vhdlClient = new VhdlFrontendClient({ root: path.join(__dirname, '..'), output: outCh });
+  function hasVhdlExt(file) {
+    const p = typeof file === 'string' ? file : (file && file.path) || '';
+    return /\.(vhd|vhdl)$/i.test(p);
+  }
+  function hasSvExt(file) {
+    const p = typeof file === 'string' ? file : (file && file.path) || '';
+    return /\.(v|sv)$/i.test(p);
+  }
+  function projectUserDesignFiles(proj) {
+    if (!proj) return [];
+    if (Array.isArray(proj.srcFiles) && proj.srcFiles.length) return proj.srcFiles;
+    const designSet = (proj.fileSets || []).find(s => s && s.type === 'DesignSrcs' && Array.isArray(s.files) && s.files.length);
+    if (designSet) return designSet.files;
+    if (proj.designInputSpec && Array.isArray(proj.designInputSpec.designFiles)) {
+      return proj.designInputSpec.designFiles.filter(f => !f || f.role !== 'ip_stub');
+    }
+    return [];
+  }
+  function projectHasUserVhdl(proj) {
+    if (!proj) return false;
+    const simSetFiles = (proj.fileSets || [])
+      .filter(s => s && s.type === 'SimulationSrcs')
+      .flatMap(s => s.files || []);
+    return [...projectUserDesignFiles(proj), ...(proj.simFiles || []), ...simSetFiles].some(hasVhdlExt);
+  }
+  function projectHasAnyVhdl(proj) {
+    if (!proj) return false;
+    if (projectHasUserVhdl(proj)) return true;
+    const allOther = [
+      ...(proj.ipFiles || []),
+      ...(proj.fileSets || []).flatMap(s => (s && s.files) || []),
+      ...((proj.designInputSpec && proj.designInputSpec.designFiles) || []),
+    ];
+    return allOther.some(hasVhdlExt);
+  }
+  function slangResolvedTop(hier) {
+    return Boolean(hier && hier.hierarchySource === 'slang' && hier.root && hier.root.kind === 'module' && (hier.top || hier.root.module));
+  }
+  // Generated Xilinx IP .vhd files in ipFiles must NOT classify an SV/Verilog
+  // project as VHDL unless user design sources have 0 SV/Verilog files or Slang
+  // did not resolve the top module.
+  function projectUsesVhdl(proj, hier) {
+    if (!proj) return false;
+    if (projectHasUserVhdl(proj)) return true;
+    if (!projectHasAnyVhdl(proj)) return false;
+    const hasUserSv = projectUserDesignFiles(proj).some(hasSvExt);
+    return !hasUserSv || !slangResolvedTop(hier);
+  }
+  function isUsableVhdlHierarchy(projected) {
+    return Boolean(
+      projected &&
+      projected.status === 'ok' &&
+      projected.root &&
+      projected.root.kind !== 'undefined' &&
+      Boolean(projected.top || projected.root.module)
+    );
+  }
+  function vhdlSelection(state) {
+    const proj = state && state.proj;
+    const graph = state && state.graph;
+    if (!proj || !graph || graph.disposed) return false;
+    if (!projectUsesVhdl(proj, state && state.hierarchy)) return false;
+    try {
+      const info = gp.native().graphHdlSnapshotInfo(graph.handle);
+      return !!(info && info.graphRevision);
+    } catch (_) { return false; }
+  }
+  const vhdlEnabled = () => {
+    try { return vscode.workspace.getConfiguration('airtl.vhdl').get('analysis.enabled', true) === true; }
+    catch (_) { return true; }
+  };
+  hdlCoordinator = new HdlAnalysisCoordinator({
+    client: vhdlClient,
+    native: () => gp.native(),
+    output: outCh,
+    isEnabled: vhdlEnabled,
+    getProjectState: () => {
+      const state = session.read();
+      if (!state || !state.proj || !state.graph) return null;
+      return { proj: state.proj, graph: state.graph, hierarchy: state.hierarchy,
+        generation: state.epoch || 1, source: state.source };
+    },
+    contextFactory: (proj, target, options) => {
+      const resolvedTarget = target === 'editor'
+        ? resolveEditorTarget(proj, options && options.overlay && options.overlay.path)
+        : target;
+      const context = createHdlAnalysisContext(proj, resolvedTarget,
+        options && options.overlay ? [options.overlay] : [], {
+          projectGeneration: (options && options.projectGeneration) || 1,
+          projectId: proj.srcKey || proj.name || '',
+        });
+      return context;
+    },
+  });
+  vhdlService = new VhdlLanguageService(vscode, hdlCoordinator, { output: outCh });
+  vhdlService.project = session.read()?.proj || null;
+  context.subscriptions.push({ dispose: () => { void hdlCoordinator.dispose(); } });
+  context.subscriptions.push(...createVhdlLanguageProviders(vscode, vhdlService, {
+    output: outCh, isEnabled: vhdlEnabled,
+  }));
+  context.subscriptions.push(vscode.commands.registerCommand('airtl.vhdl.showStatus', async () => {
+    const state = session.read();
+    let info = null;
+    if (state && state.graph && gp.nativeAvailable()) {
+      const nat = gp.native();
+      info = typeof nat.graphHdlSnapshotInfoAsync === 'function'
+        ? await nat.graphHdlSnapshotInfoAsync(state.graph.handle)
+        : nat.graphHdlSnapshotInfo(state.graph.handle);
+    }
+    const hasFacts = info && info.graphRevision;
+    const message = hasFacts
+      ? t('VHDL 事实已发布：' + (info.frontendBuilds && Object.values(info.frontendBuilds)[0] || '')
+          + '，revision ' + info.graphRevision,
+          'VHDL facts published, revision ' + info.graphRevision)
+      : t('VHDL 事实不可用：' + (vhdlClient.available() ? '尚未分析' : '前端 worker 不存在'),
+          'VHDL facts unavailable: ' + (vhdlClient.available() ? 'not analyzed yet' : 'frontend worker is missing'));
+    void vscode.window.showInformationMessage(message);
+    outCh.appendLine('[vhdl] ' + JSON.stringify(info || { available: vhdlClient.available() }));
+  }));
+  context.subscriptions.push(vscode.commands.registerCommand('airtl.vhdl.refresh', async () => {
+    const state = session.read();
+    if (!state || !state.proj) { void vscode.window.showWarningMessage(t('请先打开工程', 'Open a project first')); return; }
+    await doRefresh({ reloadProject: false, reason: 'vhdl-refresh' });
+  }));
+  // VHDL project analysis runs on the pending graph handle and publishes one
+  // shared immutable snapshot; failures never block the SV tree.
+  async function scheduleVhdlProjectAnalysis(state, output) {
+    if (!vhdlEnabled()) return null;
+    try {
+      const context = createHdlAnalysisContext(state.proj, 'design', [], {
+        projectGeneration: state.epoch || 1,
+        projectId: state.proj.srcKey || state.proj.name || '',
+        topModule: state.top || '',
+      });
+      if (!context.compilationUnits.some(unit => unit.language === 'vhdl')) return null;
+      const result = await hdlCoordinator.elaborateProject(context, {
+        graph: state.graph,
+        proj: state.proj,
+        token: state.token,
+        isTokenValid: state.isTokenValid,
+        slangResult: state.slangElaboration || null,
+      });
+      if (result.status === 'failed' || result.failures && result.failures.length) {
+        output.appendLine('[vhdl] ' + JSON.stringify(result.failures || result.reason));
+      } else if (result.status === 'ok' || result.status === 'partial') {
+        output.appendLine('[vhdl] facts revision ' + result.graphRevision +
+          (result.incompleteScopes && result.incompleteScopes.length
+            ? ' incomplete: ' + result.incompleteScopes.slice(0, 5).join(', ') : ''));
+      }
+      return result;
+    } catch (error) {
+      output.appendLine('[vhdl] ' + (error && error.message ? error.message : String(error)));
+      return null;
+    }
+  }
+  context.subscriptions.push({ dispose: () => { try { void hdlCoordinator.disposeClient(); } catch (_) {} } });
+  context.subscriptions.push({ dispose: () => { try { void vhdlClient.dispose(); } catch (_) {} } });
   const cfg = () => vscode.workspace.getConfiguration('vivadoProjectExplorer');
   outCh.appendLine('[dbg] 源码树 扩展已激活');
 
@@ -446,55 +766,64 @@ function activate(context) {
   // 统一文案弹给用户；真实原因只进输出通道（暴露给 UI = 给攻击者探测 oracle）。
   // 【source 字段】'file' = 用户放了正式 key；'default' = 没放，走了内置授权
   // （到期 2027-01-01）。排查"为什么这台机器行为不一样"时先看这一行。
-  const licenseReady=(async()=>{try {
-    const lic = require('./ui_design/license');
-    const lr = await (lic.loadAsync?lic.loadAsync():lic.load());
-    outCh.appendLine('[license] machineId=' + lr.machineId + '  loaded=' + lr.loaded
-      + '  source=' + (lr.source || '(无)')
-      + (lr.ok ? '' : '  原因=' + lr.reason));
-    if (!lr.ok) {
-      vscode.window.showWarningMessage(
-        t('未验证授权，请检查网络连接后再试。机器码：', 'License validation failed. Check your network and retry. Machine ID: ') + lr.machineId);
-    }
-  } catch (e) {
-    outCh.appendLine('[license] 装载异常: ' + e.message);
-  }})();
-  boot('outputChannel ok');
+  let licenseLoaded = false;
+  let licenseLoadInFlight = null;
+  function ensureLicenseLoaded({ showWarning = false } = {}) {
+    if (licenseLoaded) return Promise.resolve(true);
+    if (licenseLoadInFlight) return licenseLoadInFlight;
+    const task = (async () => {
+      try {
+        const lic = require('./core/license');
+        const lr = await (lic.loadAsync ? lic.loadAsync() : lic.load());
+        outCh.appendLine('[license] machineId=' + lr.machineId + '  loaded=' + lr.loaded
+          + '  source=' + (lr.source || '(无)')
+          + (lr.ok ? '' : '  原因=' + lr.reason));
+        if (lr && lr.ok) {
+          licenseLoaded = true;
+          return true;
+        }
+        licenseLoaded = false;
+        if (showWarning) {
+          vscode.window.showWarningMessage(
+            t('未验证授权，请检查网络连接后再试。机器码：', 'License validation failed. Check your network and retry. Machine ID: ') + (lr ? lr.machineId : ''));
+        }
+        return false;
+      } catch (e) {
+        licenseLoaded = false;
+        outCh.appendLine('[license] 装载异常: ' + e.message);
+        return false;
+      } finally {
+        if (licenseLoadInFlight === task) licenseLoadInFlight = null;
+      }
+    })();
+    licenseLoadInFlight = task;
+    return task;
+  }
+  const licenseReady = ensureLicenseLoaded({ showWarning: true });
 
   // 撤销“双击行”附带的原生折叠/展开（双击只跳源码，不折叠/展开）：
-  //   - 第一击就先置 suppressToggle（抢在 VSCode 原生展开/折叠事件之前——该事件可能
-  //     发生在第二击 command 之前，仅靠双击判定后置位会漏）；
-  //   - 原生 expand/collapse 事件命中 suppressToggle 时，撤销必须走【全量 refresh()】：
-  //     实测只有全量刷新会按 Collapsed/Expanded 重建被误开合的节点（局部刷新父节点时
-  //     VSCode 会保留已存在子节点的展开状态，无效）；
-  //   - 闪烁消除：getChildren 按 key 缓存 ModuleNode 对象引用，普通节点复用同一引用
-  //     （VSCode 按引用 diff 不重绘），仅被撤销的节点 forceFreshKey 强制新建对象；
-  //   - list.collapse 作为提前量：焦点仍在树上时直接折叠（不触发刷新），失效也无妨。
-  // 用户点 chevron 的正常展开/折叠不受影响，且状态记入 provider.expanded，刷新后保持。
+  //   - 节点通过显式稳定 TreeItem.id 与底层 Layer 0 不可变节点 1:1 绑定；
+  //   - 撤销时仅发送焦点项的 list.collapse / list.expand，不再调用无参全树 refresh()
+  //     掀翻 VS Code ExtHostTreeView 内部句柄表，彻底消除高频连点时的 "No tree item with id" 竞态。
   let suppressToggle = null;
   const clearSuppress = () => { suppressToggle = null; };
-  const revertToggle = (k) => {
-    provider.forceFreshKey = k;
-    vscode.commands.executeCommand('list.collapse').then(undefined, () => {});
-    provider.refresh();
+  const revertToggle = (direction) => {
+    const cmd = direction === 'collapse' ? 'list.expand' : 'list.collapse';
+    vscode.commands.executeCommand(cmd).then(undefined, () => {});
   };
   treeView.onDidExpandElement(e => {
     const k = e.element && e.element.cell ? nodeKeyOf(e.element.cell) : null;
-    if (suppressToggle && suppressToggle === k) { suppressToggle = null; revertToggle(k); }
+    if (suppressToggle && suppressToggle === k) { suppressToggle = null; revertToggle('expand'); }
     else if (k) provider.expanded.add(k);
   }, null, context.subscriptions);
   treeView.onDidCollapseElement(e => {
     const k = e.element && e.element.cell ? nodeKeyOf(e.element.cell) : null;
-    if (suppressToggle && suppressToggle === k) { suppressToggle = null; revertToggle(k); }
+    if (suppressToggle && suppressToggle === k) { suppressToggle = null; revertToggle('collapse'); }
     else if (k) provider.expanded.delete(k);
   }, null, context.subscriptions);
 
-  // 纯磁盘模式（不依赖 Vivado）：平时刷新只调用 rtlparser 重解析磁盘当前源文件（54ms 级）；
-  // 仅当“工程文件清单”确实需要更新时才重读 .xpr + 遍历 sources_1：
-  //   - 显式强制 reloadProject（命令「重新读取工程」）
-  //   - 首次加载（无缓存）
-  //   - .xpr 路径变了 / .xpr 修改时间变了（在 Vivado 里增删文件、改顶层会改 mtime）
-  // 层次树本身永远由 rtlparser 解析 RTL 文本，Vivado 不参与。
+  // 纯磁盘模式（不依赖 Vivado）：平时刷新由原生 GraphStore 重解析磁盘当前源文件；
+  // 仅当工程文件清单确实需要更新时才重读 .xpr + 遍历 sources_1。
   let refreshGeneration = 0;
   function doRefresh(opts){return airtl.withRequestBudget(()=>doRefreshRequest(opts));}
   async function doRefreshRequest(opts) {
@@ -510,11 +839,29 @@ function activate(context) {
     };
     try {
     await licenseReady;
+    if (!licenseLoaded) await ensureLicenseLoaded({ showWarning: false });
     assertCurrent();
     gp.cancelSceneRequests(provider.graph);
-    const roots = workspaceRoots();
-    if (!roots.length) {
-      await session.clear(token);assertCurrent();
+    const wsRoots = workspaceRoots();
+    const sourceKeyOf = s => (s && s.mode && s.path ? s.mode + ':' + pathKey(s.path) : null);
+    const sameSourceKey = (existingKey, s) => {
+      if (!existingKey || !s || !s.mode || !s.path) return false;
+      const idx = existingKey.indexOf(':');
+      if (idx < 0) return false;
+      return existingKey.slice(0, idx) === s.mode && pathKey(existingKey.slice(idx + 1)) === pathKey(s.path);
+    };
+    const publishedSrc = session.read()?.source;
+    const publishedKey = sourceKeyOf(publishedSrc);
+    const uiSrc = sourceProvider.currentSource;
+    const uiKey = sourceKeyOf(uiSrc);
+    const uiPending = uiSrc && (!publishedKey || uiKey !== publishedKey);
+    const explicitSrc = opts.src && opts.src.path ? opts.src : null;
+    const noWsFallbackSrc = explicitSrc || (opts.savedFiles ? (publishedSrc || uiSrc) : (uiPending ? uiSrc : publishedSrc));
+    const effectiveRoots = wsRoots.length
+      ? wsRoots
+      : (noWsFallbackSrc && noWsFallbackSrc.path ? [path.dirname(path.resolve(noWsFallbackSrc.path))] : []);
+    if (!effectiveRoots.length) {
+      await session.clear(token); assertCurrent();
       provider.setData(null);
       provider.proj = null;
       svLanguageService.setProject(null);
@@ -523,31 +870,39 @@ function activate(context) {
       return;
     }
     // 1) 先三模式全扫，把结果挂到顶部「工程来源」节点（用户在此选显示哪一类，纯界面操作）
-    const all = opts.savedFiles ? sourceProvider.sources : await scanAllSources();
+    const rawAll = opts.savedFiles
+      ? sourceProvider.sources
+      : (wsRoots.length ? await scanAllSources() : { xpr: [], tcl: [], source: [] });
     assertCurrent();
     // 2) 确定当前来源：显式传入 > 来源树未发布的新选择 > 磁盘缓存 / 内存已发布来源
-    const publishedSrc = session.read()?.source;
-    const publishedKey = publishedSrc ? publishedSrc.mode + ':' + publishedSrc.path : null;
-    const uiSrc = sourceProvider.currentSource;
-    const uiKey = uiSrc ? uiSrc.mode + ':' + uiSrc.path : null;
-    const uiPending = uiSrc && (!publishedKey || uiKey !== publishedKey);
-
-    let src = opts.src;
+    let src = explicitSrc;
     if (!src) {
       if (opts.savedFiles) {
         src = publishedSrc || uiSrc;
       } else if (uiPending) {
         // 来源树已有新选择但尚未 publish：优先保留新选择，严防被未更新的旧磁盘缓存覆盖
         src = uiSrc;
-      } else {
+      } else if (wsRoots.length) {
         // 无待发布的未提交选择：从磁盘读取当前工作区缓存
-        src = await ps.resolveCachedAnyAsync(roots);
+        src = await ps.resolveCachedAnyAsync(wsRoots);
+      } else {
+        src = publishedSrc || null;
       }
     }
     assertCurrent();
+    const all = {
+      xpr: [...(rawAll?.xpr || [])],
+      tcl: [...(rawAll?.tcl || [])],
+      source: [...(rawAll?.source || [])],
+    };
+    if (src && src.mode && src.path && Array.isArray(all[src.mode]) &&
+        !all[src.mode].some(item => item && pathKey(item.path) === pathKey(src.path))) {
+      all[src.mode].unshift({ path: src.path });
+    }
     if (!src) {
       sourceProvider.setSources(all, null);
-      await session.clear(token);assertCurrent();
+      await session.clear(token); assertCurrent();
+      dshRuntime.setProjectContext(null);
       provider.setData(null);
       provider.proj = null;
       svLanguageService.setProject(null);
@@ -556,17 +911,17 @@ function activate(context) {
       return;
     }
     sourceProvider.setSources(all, src);
-    const switching = session.read() && session.read().proj.srcKey !== src.mode+':'+src.path;
-    if(switching){await session.clear(token);assertCurrent();provider.setData(null);provider.proj=null;svLanguageService.setProject(null);}
-    await session.readyForLoad();assertCurrent();
+    const switching = session.read() && !sameSourceKey(session.read().proj?.srcKey, src);
+    if (switching) { await session.clear(token); assertCurrent(); provider.setData(null); provider.proj = null; svLanguageService.setProject(null); }
+    await session.readyForLoad(); assertCurrent();
     // 3) 判断是否需要重读磁盘工程清单（来源文件变了 / mtime 变了 / 强制重载）
     const srcKey = src.mode + ':' + src.path;
     let srcMtime = 0;
-    try { srcMtime = (await airtl.diskIoAsync('stat-project',src.path,()=>fs.promises.stat(src.path))).mtimeMs; }
-    catch (e) {if(e.code==='AIRTL_IO_TIMEOUT')throw e;}
+    try { srcMtime = (await airtl.diskIoAsync('stat-project', src.path, () => fs.promises.stat(src.path))).mtimeMs; }
+    catch (e) { if (e.code === 'AIRTL_IO_TIMEOUT') throw e; }
     assertCurrent();
     let needReload = opts.reloadProject || !provider.proj
-      || provider.proj.srcKey !== srcKey || provider.proj.srcMtime !== srcMtime;
+      || !sameSourceKey(provider.proj.srcKey, src) || provider.proj.srcMtime !== srcMtime;
 
     await vscode.window.withProgress(
       { location: vscode.ProgressLocation.Notification, title: needReload ? t('读取工程（' + modeLabel(src.mode) + ' + 磁盘）...', 'Loading project (' + modeLabel(src.mode) + ' + disk)...') : t('解析模块层次树...', 'Parsing module hierarchy...') },
@@ -576,58 +931,111 @@ function activate(context) {
           let proj = provider.proj;
           if (needReload) {
             // 纯磁盘模式：按来源（xpr / tcl / 源文件）读取工程清单，完全不调用 Vivado
-            proj = await ps.loadProjectAsync(src, roots);
+            proj = await ps.loadProjectAsync(src, src.mode === 'source' ? wsRoots : effectiveRoots);
             assertCurrent();
             proj.srcKey = srcKey;
             proj.srcMtime = srcMtime;
             proj.mode = src.mode;
+            if (src.mode === 'source' && !proj.sourceFile) proj.sourceFile = src.path;
             proj.xpr = src.path;   // 兼容字段：下游/调试统一按「来源文件」看待
+            if (!proj.designInputSpec && typeof ps.toDesignInputSpec === 'function') {
+              proj.designInputSpec = ps.toDesignInputSpec(proj, src);
+            }
+          }
+          if (needReload || !proj.configDigests) {
+            const configFiles = [...new Set([
+              ...(src.mode === 'source' ? [] : [src.path]),
+              ...(proj.bdFiles || []).map(f => f.path),
+              ...(proj.fileRecords || []).filter(f => /\.(?:xci|xcix)$/i.test(f.path || '')).map(f => f.path),
+            ].filter(Boolean))];
+            const configDigests = {};
+            for (const file of configFiles) {
+              try {
+                const bytes = await airtl.diskIoAsync('hash-config', file, () => fs.promises.readFile(file));
+                configDigests[file] = require('crypto').createHash('sha256').update(bytes).digest('hex');
+              } catch (e) {
+                if (e && e.code === 'AIRTL_IO_TIMEOUT') throw e;
+              }
+            }
+            assertCurrent();
+            proj.configDigests = configDigests;
+            proj.configDigestLimits = {};
           }
 
           outCh.appendLine(`[ok] source=${src.mode} path=${src.path}`);
-          outCh.appendLine(`[ok] project=${proj.name} part=${proj.part} top=${proj.top}`
+          outCh.appendLine(`[ok] project=${proj.name} part=${proj.part} top=${proj.designTop || proj.top || ''}`
             + (needReload ? ' (已从磁盘读取工程)' : ' (复用缓存，仅重解析源文件)'));
-          outCh.appendLine(`     SRC=${proj.srcFiles.length}  SIM=${proj.simFiles.length}  XDC=${proj.xdcFiles.length}  IP-HDL=${proj.ipFiles.length}`);
-          // 记录当前工程来源到工作区缓存（不存全局）
+          outCh.appendLine(`     SRC=${(proj.srcFiles || []).length}  SIM=${(proj.simFiles || []).length}  XDC=${(proj.xdcFiles || []).length}  IP-HDL=${(proj.ipFiles || []).length}`);
+          for (const diag of (proj.designInputSpec && proj.designInputSpec.diagnostics) || proj.diagnostics || []) {
+            outCh.appendLine('[project] ' + (typeof diag === 'string' ? diag : (diag && diag.message) || JSON.stringify(diag)));
+          }
 
           // 2) 建长驻 C++ handle，层次树从它展开（每次都跑，读当前磁盘内容）。
-          // 【为什么不是 JS 侧 buildModuleDefs】那会是第二套实现——generate-for
-          // 在 C++ 侧展开成 N 个实例、JS 侧只提 1 个，两个视图的树会不一致。
-          // 合并后一套实现，树视图与 BD 面板看到同一棵树。
-          boot('doRefresh: loadProject 完成');
           const designContext = analysisContext.forProject(proj, 'synthesis');
           const hdl = analysisContext.projectFiles(proj, 'synthesis');
           // The design hierarchy and the Slang frontend must use the same
           // selected root. Vivado can report a simulation top separately;
           // designTop is the root represented by this tree and BD view.
-          const configuredTop = proj.designTop || proj.top || '';
+          const configuredTop = designContext.top || proj.designTop || proj.top || '';
           let top = configuredTop;
           // Retain the old view until its replacement is ready; setData releases it.
           const svFiles = designContext.files;
+          const recordBaseDir = path.dirname(proj.xpr || proj.sourceFile || src.path || effectiveRoots[0] || process.cwd());
+          const vendorLibraryBinding = (() => {
+            if (src.mode === 'xpr') {
+              return { vendor: 'vivado', mode: 'bound', libraryDirs: [], libraryFiles: [] };
+            }
+            if (src.mode === 'tcl') {
+              const tclCfg = typeof vscode.workspace.getConfiguration === 'function'
+                ? vscode.workspace.getConfiguration('airtl.tcl')
+                : null;
+              const rawVendor = tclCfg && typeof tclCfg.get === 'function' ? tclCfg.get('vendorLibrary', 'none') : 'none';
+              const vendorName = typeof rawVendor === 'string' && rawVendor.trim() ? rawVendor.trim() : 'none';
+              const resolveLibPath = p => {
+                if (typeof p !== 'string' || !p.trim()) return '';
+                const s = p.trim();
+                return path.isAbsolute(s) ? s : path.resolve(recordBaseDir, s);
+              };
+              const cfgDirs = ((tclCfg && typeof tclCfg.get === 'function' ? tclCfg.get('vendorLibraryDirs', []) : []) || [])
+                .map(resolveLibPath).filter(Boolean);
+              const cfgFiles = ((tclCfg && typeof tclCfg.get === 'function' ? tclCfg.get('vendorLibraryFiles', []) : []) || [])
+                .map(resolveLibPath).filter(Boolean);
+              if (vendorName.toLowerCase() !== 'none' || cfgDirs.length || cfgFiles.length) {
+                return {
+                  vendor: vendorName.toLowerCase() !== 'none' ? vendorName : 'custom',
+                  mode: 'explicit',
+                  libraryDirs: cfgDirs,
+                  libraryFiles: cfgFiles,
+                };
+              }
+            }
+            return (proj.designInputSpec && proj.designInputSpec.vendorLibraryBinding)
+              || { vendor: 'none', mode: 'optional', libraryDirs: [], libraryFiles: [] };
+          })();
           const graphOptions = {
-            forceReparse:!!opts.savedFiles,
+            projectGeneration: token.sequence,
+            projectKey: srcKey,
+            contextKey: srcKey,
+            originKind: src.mode,
+            vendorLibraryBinding,
+            forceReparse: !!opts.savedFiles,
             checkpoint: context.globalStorageUri?.fsPath ? {
-              directory:path.join(context.globalStorageUri.fsPath,'design-checkpoints'),
-              identity:JSON.stringify([srcKey,(vscode.workspace.workspaceFolders||[]).map(w=>w.uri.toString())]),
-            }:undefined,
+              directory: path.join(context.globalStorageUri.fsPath, 'design-checkpoints'),
+              identity: JSON.stringify([srcKey, (vscode.workspace.workspaceFolders || []).map(w => w.uri.toString())]),
+            } : undefined,
             bdFiles: proj.bdFiles || [],
             topModule: configuredTop,
             svFiles,
-            includeDirs: proj.includeDirs || [],
-            defines: proj.defines || [],
+            includeDirs: designContext.includeDirs,
+            defines: designContext.defines,
             fileSetContexts: proj.fileSets || [],
-            parameters: proj.parameters || [],
-            fileRecords: require('./sourceLoadPolicy').applyImplementationRequests(proj.fileRecords,
+            parameters: designContext.parameters,
+            fileRecords: require('./rtl-view/source-tree/sourceLoadPolicy').applyImplementationRequests(
+              proj.fileRecords,
               vscode.workspace.getConfiguration('vivadoProjectExplorer').get('generatedIpImplementationFiles', []),
-              path.dirname(proj.xpr || proj.sourceFile || (vscode.workspace.workspaceFolders || [])[0]?.uri.fsPath || process.cwd())),
+              recordBaseDir),
           };
           let graph = pendingGraph = await gp.loadGraphAsync(hdl, graphOptions); assertCurrent();
-          boot('doRefresh: graphLoad 完成');
-          // 【BD 补充已删】原先这里用 bddefs.loadBdModuleDefs 把 BD 内部 components
-          // 塞进 JS 的 moduleDefs（因为 JS 轻量路径下 system 没有 .v 文件）。
-          // graphLoad 的文件清单已含 BD 生成 HDL（getProjectFromDisk 的 genRoots
-          // 扫描把它们放进 ipFiles），system 直接解析出 28 个例化——
-          // 实测与 bddefs 提供的 28 个 instances 一致，补充是多余的。
           let hier = await gp.hierarchyFor(graph, top); assertCurrent();
           // top 为空或顶层模块在源码里未定义 -> 用候选顶层兜底（优先用户源，排除 IP example_design 顶层）
           if (!top || !hier.root || !['module', 'blackbox', 'encrypted'].includes(hier.root.kind)) {
@@ -649,43 +1057,292 @@ function activate(context) {
               outCh.appendLine(`[info] 工程未给出顶层，自动推断顶层 = ${top}（来源 ${picked.file}）`);
             }
           }
-          if (svFiles.length && hier.hierarchySource !== 'slang') {
-            const elaboration = await gp.native().graphSlangElaborationAsync(graph.handle); assertCurrent();
-            const detail = elaboration && (elaboration.diagnostics || elaboration.failure)
-              || hier.hierarchyDiagnostic || 'Slang did not return a usable hierarchy snapshot';
-            throw new Error(`Slang 未能为顶层 ${top || '(未确定)'} 提供可用的展开层次；保留上次成功的工程视图。\n${detail}`);
+
+          const slangResolved = slangResolvedTop(hier);
+          const hasUserVhdl = projectHasUserVhdl(proj);
+          const hasUserSv = projectUserDesignFiles(proj).some(hasSvExt);
+          const hasEffectiveVhdl = projectUsesVhdl(proj, hier);
+          const hasSv = Array.isArray(svFiles) && svFiles.length > 0;
+          const isPureVhdl = hasEffectiveVhdl && !hasSv;
+          const topIsVhdlInDefs = (() => {
+            if (!top || !graph || !(graph.moduleDefs instanceof Map)) return false;
+            const exact = graph.moduleDefs.get(top);
+            if (exact && exact.file) return hasVhdlExt(exact.file);
+            const lower = top.toLowerCase();
+            for (const [name, def] of graph.moduleDefs.entries()) {
+              if (name.toLowerCase() === lower && def && def.file && hasVhdlExt(def.file)) return true;
+            }
+            return false;
+          })();
+          const vhdlOwnsTop = !slangResolved && (isPureVhdl || (hasUserVhdl && !hasUserSv) || (hasEffectiveVhdl && topIsVhdlInDefs));
+
+          // Run VHDL elaboration before evaluating Slang fallback so mixed
+          // VHDL-top + Verilog-IP projects resolve their VHDL top cleanly.
+          let vhdlHierarchy = null;
+          let vhdlHierarchyDiagnostic = '';
+          let hdlFactsPublished = false;
+          if (hdlCoordinator.isEnabled() && hasEffectiveVhdl) {
+            try {
+              const vhdlPublication = await scheduleVhdlProjectAnalysis(
+                { proj, graph, hierarchy: hier, top, epoch: token.sequence, token, isTokenValid: () => session.valid(token) }, outCh);
+              if (vhdlPublication && vhdlPublication.incompleteScopes &&
+                  vhdlPublication.incompleteScopes.length) {
+                outCh.appendLine('[vhdl] incomplete scopes: ' +
+                  vhdlPublication.incompleteScopes.length);
+              }
+            } catch (error) {
+              outCh.appendLine('[vhdl] ' + (error && error.message ? error.message : String(error)));
+            }
+            assertCurrent();
+            try {
+              const nat = gp.native();
+              const facts = typeof nat.graphHdlSnapshotInfoAsync === 'function'
+                ? await nat.graphHdlSnapshotInfoAsync(graph.handle)
+                : nat.graphHdlSnapshotInfo(graph.handle);
+              assertCurrent();
+              if (facts && facts.graphRevision) {
+                hdlFactsPublished = true;
+                // Never overwrite a valid Slang SV hierarchy with VHDL projection,
+                // and never accept an undefined or nameless root from HDL facts.
+                if (!slangResolved) {
+                  const projected = typeof nat.graphHdlHierarchyAsync === 'function'
+                    ? await nat.graphHdlHierarchyAsync(graph.handle, { rootModule: top })
+                    : nat.graphHdlHierarchy(graph.handle, { rootModule: top });
+                  assertCurrent();
+                  if (isUsableVhdlHierarchy(projected)) {
+                    const bindScope = (node, instances) => {
+                      if (!node) return;
+                      node.scopeContext = {
+                        nodeId: node.nodeId || node.id || '',
+                        instanceId: node.nodeId || node.id || '',
+                        rootModule: projected.top || top || node.module || '',
+                        rootParams: {},
+                        instances,
+                        handle: graph.handle,
+                        originInst: node.instanceFile ? { file: node.instanceFile, line: node.instanceLine } : null,
+                      };
+                      for (const child of node.children || []) bindScope(child, [...instances, child.instance]);
+                    };
+                    bindScope(projected.root, []);
+                    vhdlHierarchy = projected;
+                  } else if (projected && projected.reason) {
+                    vhdlHierarchyDiagnostic = projected.reason;
+                  }
+                }
+              }
+            } catch (error) {
+              vhdlHierarchyDiagnostic = error && error.message ? error.message : String(error);
+              outCh.appendLine('[vhdl-hierarchy] ' + vhdlHierarchyDiagnostic);
+            }
           }
+
+          let degradedSlangWarning = '';
+          if (hasSv && hier.hierarchySource !== 'slang' && !vhdlHierarchy && !vhdlOwnsTop) {
+            const nat = gp.native();
+            const elaboration = typeof nat.graphSlangElaborationAsync === 'function'
+              ? await nat.graphSlangElaborationAsync(graph.handle)
+              : nat.graphSlangElaboration(graph.handle);
+            assertCurrent();
+            const detail = (elaboration && (elaboration.diagnostics || elaboration.failure))
+              || hier.hierarchyDiagnostic || 'Slang did not return a usable hierarchy snapshot';
+            const hasRetainedProjectView = Boolean(session.read() && session.read().graph);
+            if (hasRetainedProjectView) {
+              throw new Error(`Slang 未能为顶层 ${top || '(未确定)'} 提供可用的展开层次；保留上次成功的工程视图。\n${detail}`);
+            }
+            degradedSlangWarning = `Slang 未能为顶层 ${top || '(未确定)'} 提供可用的展开层次（已保留工程来源与模块定义清单）：\n${detail}`;
+            outCh.appendLine('[warning] ' + degradedSlangWarning);
+          }
+
           if (hier.hierarchySource === 'slang') {
             outCh.appendLine('[info] 层次实例来自 Slang elaboration（含参数与选中的 generate 分支）');
-            for(const conflict of hier.boundaryConflicts || [])outCh.appendLine(`[warning] IP 边界定义冲突 ${conflict.module}；保留未解析节点，候选：${conflict.candidates.join(', ')}`);
-            for(const failure of hier.boundaryFailures || [])outCh.appendLine(`[warning] IP 边界提取失败：${failure}`);
-            if(hier.sourceLoadStats)outCh.appendLine(`[info] source loading ${JSON.stringify(hier.sourceLoadStats)}`);
-          } else if (hier.hierarchyDiagnostic) {
-            // VHDL-only projects keep their existing frontend and are not
-            // required to have a Slang hierarchy snapshot.
+            for (const conflict of hier.boundaryConflicts || []) outCh.appendLine(`[warning] IP 边界定义冲突 ${conflict.module}；保留未解析节点，候选：${conflict.candidates.join(', ')}`);
+            for (const failure of hier.boundaryFailures || []) outCh.appendLine(`[warning] IP 边界提取失败：${failure}`);
+            if (hier.sourceLoadStats) outCh.appendLine(`[info] source loading ${JSON.stringify(hier.sourceLoadStats)}`);
+          } else if (hier.hierarchyDiagnostic && !degradedSlangWarning) {
             outCh.appendLine(`[warning] Slang elaboration unavailable: ${hier.hierarchyDiagnostic}`);
           }
-          boot('doRefresh: hierarchy 完成');
-          const treeProjection = await require('./treeProjection').prepare(graph,proj,hier,assertCurrent);
-          assertCurrent();
 
-          // 联动刷新 BD 树：Vivado 树数据更新后，BD 树（vivadoBDTree）必须同步刷新，
-          // 否则打开新 Vivado 树时 BD 树还是旧数据/占位（用户反馈 BUG）。
-          await session.publish(token,{proj,graph,hierarchy:hier,treeProjection,source:src,
-            onCheckpoint:result=>outCh.appendLine('[checkpoint] '+JSON.stringify(result))},opts.savedFiles?'save':'load');
+          if (vhdlOwnsTop && !vhdlHierarchy) {
+            const reason = vhdlHierarchyDiagnostic ||
+              'VHDL facts are unavailable; hierarchy cannot be proven without published HDL facts';
+            const vhdlTopName = top || configuredTop || '';
+            vhdlHierarchy = {
+              status: 'unavailable',
+              hierarchySource: 'unavailable',
+              top: vhdlTopName,
+              diagnostic: reason,
+              root: {
+                module: vhdlTopName,
+                instance: vhdlTopName,
+                file: '',
+                line: 0,
+                kind: 'undefined',
+                status: 'unavailable',
+                unresolvedReason: reason,
+                children: [],
+              },
+            };
+          }
+
+          let effectiveHierarchy = vhdlHierarchy || hier;
+          if (!vhdlHierarchy && (!effectiveHierarchy || !effectiveHierarchy.root || !effectiveHierarchy.root.module)) {
+            const userFiles = projectUserDesignFiles(proj);
+            const fallbackTop = top || configuredTop
+              || (userFiles[0] && userFiles[0].path
+                ? path.basename(userFiles[0].path, path.extname(userFiles[0].path))
+                : (proj.name || '(未确定顶层)'));
+            const knownDef = (graph && graph.moduleDefs instanceof Map && fallbackTop) ? graph.moduleDefs.get(fallbackTop) : null;
+            const matchedFile = (knownDef && knownDef.file)
+              || (userFiles.find(f => f && f.path && path.basename(f.path, path.extname(f.path)).toLowerCase() === fallbackTop.toLowerCase()) || {}).path
+              || ((userFiles[0] && userFiles[0].path) || '');
+            effectiveHierarchy = {
+              ...(effectiveHierarchy || {}),
+              top: fallbackTop,
+              hierarchySource: (effectiveHierarchy && effectiveHierarchy.hierarchySource) || 'degraded',
+              root: {
+                module: fallbackTop,
+                instance: fallbackTop,
+                file: matchedFile,
+                line: (knownDef && knownDef.line) || (matchedFile ? 1 : 0),
+                kind: knownDef ? 'module' : 'undefined',
+                unresolvedReason: degradedSlangWarning || (effectiveHierarchy && effectiveHierarchy.hierarchyDiagnostic) || '',
+                children: (effectiveHierarchy && effectiveHierarchy.root && Array.isArray(effectiveHierarchy.root.children))
+                  ? effectiveHierarchy.root.children : [],
+              },
+            };
+          } else if (effectiveHierarchy && !effectiveHierarchy.top && effectiveHierarchy.root && effectiveHierarchy.root.module) {
+            effectiveHierarchy = { ...effectiveHierarchy, top: effectiveHierarchy.root.module };
+          }
+
+          const isVhdlProjectGraph = Boolean(vhdlOwnsTop || (vhdlHierarchy && vhdlHierarchy.status === 'ok'));
+          let treeProjection = await require('./rtl-view/source-tree/treeProjection').prepare(graph, proj,
+            effectiveHierarchy, assertCurrent, {
+              hdlHierarchy: (vhdlHierarchy && vhdlHierarchy.status !== 'unavailable') ? vhdlHierarchy : null,
+              isPureVhdl: vhdlOwnsTop,
+              vhdlUnavailable: vhdlOwnsTop && (!vhdlHierarchy || vhdlHierarchy.status === 'unavailable'),
+              vhdlReason: vhdlHierarchyDiagnostic || 'VHDL facts are unavailable; hierarchy cannot be proven without published HDL facts',
+            });
+          assertCurrent();
+          const rawSimFiles = (proj.simFiles && proj.simFiles.length)
+            ? proj.simFiles
+            : (proj.designInputSpec?.simFiles || []);
+          const simSetFiles = (proj.fileSets || [])
+            .filter(set => set && set.type === 'SimulationSrcs')
+            .flatMap(set => set.files || []);
+          const configuredSimTop = proj.simTop || proj.designInputSpec?.top?.simTop || '';
+          const hasSimInputs = rawSimFiles.length > 0 || simSetFiles.length > 0 || Boolean(configuredSimTop && configuredSimTop !== top);
+          const simNeedsExpansion = hasSimInputs && (
+            !Array.isArray(treeProjection.simulation) ||
+            treeProjection.simulation.length === 0 ||
+            treeProjection.simulation.some(r => !r || r.kind === 'undefined' || !r.file) ||
+            rawSimFiles.some(f => {
+              const p = typeof f === 'string' ? f : f && f.path;
+              return p && /\.(?:v|sv)$/i.test(p) && !svFiles.some(sf => pathKey(sf) === pathKey(p));
+            })
+          );
+          if (simNeedsExpansion) {
+            const simContext = analysisContext.forProject(proj, 'simulation');
+            const simHdl = analysisContext.projectFiles(proj, 'simulation');
+            if (simContext.files.length > 0) {
+              let simGraph = null;
+              try {
+                const simTopCandidate = simContext.top || configuredSimTop || '';
+                simGraph = await gp.loadGraphAsync(simHdl, {
+                  ...graphOptions,
+                  checkpoint: undefined,
+                  topModule: simTopCandidate,
+                  svFiles: simContext.files,
+                  includeDirs: simContext.includeDirs,
+                  defines: simContext.defines,
+                  parameters: simContext.parameters,
+                });
+                assertCurrent();
+                const simHier = simTopCandidate ? await gp.hierarchyFor(simGraph, simTopCandidate) : null;
+                assertCurrent();
+                const simProjection = await require('./rtl-view/source-tree/treeProjection').prepare(
+                  simGraph, proj, simHier, assertCurrent
+                );
+                assertCurrent();
+                if (simProjection && Array.isArray(simProjection.simulation) && simProjection.simulation.length > 0) {
+                  const sanitizeSimNode = node => {
+                    if (!node || typeof node !== 'object') return node;
+                    const { scopeContext: _drop, ...rest } = node;
+                    return {
+                      ...rest,
+                      children: Array.isArray(node.children) ? node.children.map(sanitizeSimNode) : [],
+                    };
+                  };
+                  const expandedRoots = simProjection.simulation.map(sanitizeSimNode);
+                  if (!vhdlOwnsTop) {
+                    treeProjection = Object.freeze({
+                      design: treeProjection.design,
+                      simulation: Object.freeze(expandedRoots),
+                    });
+                  } else {
+                    const merged = [];
+                    const seenMods = new Set();
+                    for (const existing of treeProjection.simulation || []) {
+                      const modName = existing?.module || '';
+                      if (existing && existing.kind !== 'undefined' && existing.file) {
+                        merged.push(existing);
+                        if (modName) seenMods.add(modName);
+                      } else {
+                        const replacement = expandedRoots.find(r => r && r.module === modName && r.kind !== 'undefined');
+                        const chosen = replacement || existing;
+                        if (chosen) {
+                          merged.push(chosen);
+                          if (chosen.module) seenMods.add(chosen.module);
+                        }
+                      }
+                    }
+                    for (const r of expandedRoots) {
+                      if (r && r.module && !seenMods.has(r.module) && r.kind !== 'undefined') {
+                        merged.push(r);
+                        seenMods.add(r.module);
+                      }
+                    }
+                    treeProjection = Object.freeze({
+                      design: treeProjection.design,
+                      simulation: Object.freeze(merged),
+                    });
+                  }
+                }
+              } catch (simErr) {
+                if (simErr && simErr.code === 'AIRTL_REQUEST_SUPERSEDED') throw simErr;
+                outCh.appendLine('[warning] Simulation hierarchy unavailable: ' + (simErr && simErr.message ? simErr.message : String(simErr)));
+              } finally {
+                if (simGraph) gp.freeGraph(simGraph);
+              }
+            }
+          }
+          await session.publish(token, {
+            proj,
+            graph,
+            hierarchy: effectiveHierarchy,
+            treeProjection,
+            source: src,
+            vhdlProject: isVhdlProjectGraph,
+            hdlFacts: hdlFactsPublished,
+            onCheckpoint: result => outCh.appendLine('[checkpoint] ' + JSON.stringify(result)),
+          }, opts.savedFiles ? 'save' : 'load');
+          if (degradedSlangWarning) provider.setError(degradedSlangWarning);
           pendingGraph = null;
           assertCurrent();
-          await ps.saveCacheAsync(roots[0], src,()=>session.valid(token));
+          if (wsRoots.length) {
+            await ps.saveCacheAsync(wsRoots[0], src, () => session.valid(token));
+          }
 
-          outCh.appendLine(`     解析到 module 定义 ${hier.moduleNames.length} 个`);
-          const countNodes = (n) => 1 + (n.children ? n.children.reduce((s, cc) => s + countNodes(cc), 0) : 0);
-          outCh.appendLine(`     层次树节点数 ${countNodes(hier.root)}`);
+          outCh.appendLine(`     解析到 module 定义 ${(effectiveHierarchy.moduleNames || []).length} 个`);
+          const countNodes = (n) => 1 + (n && n.children ? n.children.reduce((s, cc) => s + countNodes(cc), 0) : 0);
+          if (effectiveHierarchy && effectiveHierarchy.root) outCh.appendLine(`     层次树节点数 ${countNodes(effectiveHierarchy.root)}`);
           // 未找到可读定义的 module 提示（排除预期的原语：全大写器件原语）
           const missing = [];
-          (function walk(n) {
-            if (n.kind === 'undefined') missing.push(n.module);
-            (n.children || []).forEach(walk);
-          })(hier.root);
+          if (effectiveHierarchy && effectiveHierarchy.root) {
+            (function walk(n) {
+              if (n.kind === 'undefined' && n.module) missing.push(n.module);
+              (n.children || []).forEach(walk);
+            })(effectiveHierarchy.root);
+          }
           if (missing.length) outCh.appendLine(`     [提示] 以下模块未找到可读定义：${missing.slice(0, 20).join(', ')}`);
         } catch (e) {
           if (pendingGraph && session.read()?.graph!==pendingGraph) gp.freeGraph(pendingGraph);
@@ -704,12 +1361,19 @@ function activate(context) {
   context.subscriptions.push(vscode.commands.registerCommand('vivadoProjectExplorer.refresh', async () => {
     if(!session.read())await session.readReady();provider.refresh();await vscode.commands.executeCommand('vivadoBD.refresh');
   }));
-  const {SavedUpdates}=require('./savedUpdates');
+  const {SavedUpdates}=require('./core/savedUpdates');
+  const dirtyConflictNotices=new Set();
   const saveUpdates=new SavedUpdates(session.read,(files,state,options)=>doRefresh({savedFiles:files,src:state.source,reloadProject:options.reloadProject}),
-    error=>outCh.appendLine('[saved-update] '+error.message));
+    error=>{
+      outCh.appendLine('[saved-update] '+error.message);
+      if(error.code==='AIRTL_SOURCE_DIRTY_CONFLICT'&&!dirtyConflictNotices.has(pathKey(error.file))){
+        dirtyConflictNotices.add(pathKey(error.file));
+        vscode.window.showWarningMessage(t('磁盘源码已变化，但编辑器中有未保存修改。保存或关闭该文件后，Airtl 会继续刷新。','Source changed on disk while this editor has unsaved changes. Save or close the file so Airtl can refresh safely.'));
+      }
+    },file=>(vscode.workspace.textDocuments||[]).find(document=>
+      document.uri?.fsPath&&pathKey(document.uri.fsPath)===pathKey(file)));
   context.subscriptions.push(saveUpdates);
   context.subscriptions.push(vscode.commands.registerCommand('vivadoProjectExplorer.updateSaved',files=>saveUpdates.submit(files||[],true)));
-  const pathKey=require('./treeProjection').pathKey;
   function savedFile(file){
     const state=session.read();if(!state||!file)return;
     const configuration=[...(state.source.mode==='source'?[]:[state.source.path]),...(state.proj.bdFiles||[]).map(f=>f.path),...(state.proj.fileRecords||[]).filter(f=>/\.(?:xci|xcix)$/i.test(f.path||'')).map(f=>f.path)].filter(Boolean);
@@ -718,27 +1382,34 @@ function activate(context) {
     if(!dependencies.some(p=>pathKey(p)===pathKey(file)))return;
     void saveUpdates.submit([file]).catch(()=>{});
   }
-  if(vscode.workspace.onDidSaveTextDocument)context.subscriptions.push(vscode.workspace.onDidSaveTextDocument(document=>savedFile(document?.uri?.fsPath)));
+  const resumeSavedFile=document=>{const file=document?.uri?.fsPath;if(file)dirtyConflictNotices.delete(pathKey(file));savedFile(file);};
+  if(vscode.workspace.onDidSaveTextDocument)context.subscriptions.push(vscode.workspace.onDidSaveTextDocument(resumeSavedFile));
+  if(vscode.workspace.onDidCloseTextDocument)context.subscriptions.push(vscode.workspace.onDidCloseTextDocument(resumeSavedFile));
   if(vscode.workspace.onDidChangeConfiguration)context.subscriptions.push(vscode.workspace.onDidChangeConfiguration(event=>{
     if(!event?.affectsConfiguration)return;
-    if(['vivadoProjectExplorer.generatedIpImplementationFiles','vivadoProjectExplorer.vivadoPath','airtl.systemverilog.standard'].some(key=>event.affectsConfiguration(key))){
-      const state=session.read();if(state)void saveUpdates.submit([state.source.path],false,{reloadProject:true}).catch(()=>{});
+    if(['vivadoProjectExplorer.generatedIpImplementationFiles','vivadoProjectExplorer.vivadoPath','airtl.systemverilog.standard','airtl.tcl.vendorLibrary','airtl.tcl.vendorLibraryDirs','airtl.tcl.vendorLibraryFiles'].some(key=>event.affectsConfiguration(key))){
+      const state=session.read();if(state)void saveUpdates.submit([state.source.path],false,{reloadProject:true,forceReload:true}).catch(()=>{});
     }
   }));
-  const diskWatchers=new Map();
-  function clearDiskWatchers(){for(const watcher of diskWatchers.values())watcher.dispose();diskWatchers.clear();}
-  context.subscriptions.push({dispose:clearDiskWatchers});
-  context.subscriptions.push(session.subscribe(state=>{
-    clearDiskWatchers();if(!state||!vscode.workspace.createFileSystemWatcher||!vscode.RelativePattern)return;
-    const roots=workspaceRoots();
-    const files=[...state.graph.paths,...(state.graph.dependencyFiles||[])];
-    const directories=new Set(roots);
-    for(const file of files)if(!roots.some(root=>pathKey(file).startsWith(pathKey(root)+'/')))directories.add(path.dirname(file));
-    for(const directory of directories){
-      const watcher=vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(directory,'**/*'));
-      const changed=uri=>savedFile(uri.fsPath);
-      watcher.onDidChange(changed);watcher.onDidCreate(changed);watcher.onDidDelete(changed);diskWatchers.set(directory,watcher);
+  context.subscriptions.push(session.subscribe(state => {
+    if (!state) {
+      fileWatcherPool.removeScope('project-disk');
+      return;
     }
+    const roots = workspaceRoots();
+    const configFiles = [
+      ...(state.source.mode === 'source' ? [] : [state.source.path]),
+      ...(state.proj.bdFiles || []).map(f => f.path),
+      ...(state.proj.fileRecords || []).filter(f => /\.(?:xci|xcix)$/i.test(f.path || '')).map(f => f.path),
+    ].filter(Boolean);
+    const trackedFiles = [...state.graph.paths, ...(state.graph.dependencyFiles || []), ...configFiles].filter(Boolean);
+    const directories = [...roots];
+    for (const file of trackedFiles) directories.push(path.dirname(file));
+    fileWatcherPool.setScope('project-disk', {
+      directories,
+      trackedFiles,
+      onChange: file => savedFile(file),
+    });
   }));
   context.subscriptions.push(vscode.commands.registerCommand('airtl.systemverilog.lint', async document => {
     const target = document || (vscode.window.activeTextEditor && vscode.window.activeTextEditor.document);
@@ -762,13 +1433,15 @@ function activate(context) {
     vscode.commands.registerCommand('vivadoProjectExplorer.useSource', async (arg) => {
       if (!arg) return;
       const roots = workspaceRoots();
-      if (arg.browse) {   // source 类别兜底：浏览任意 HDL
+      if (arg.browse) {   // tcl / source 类别兜底：手动浏览文件
+        const isTcl = arg.mode === 'tcl';
         const uris = await vscode.window.showOpenDialog({
           canSelectFiles: true, canSelectFolders: false, canSelectMany: false,
-          filters: { [t('HDL 源文件', 'HDL source files')]: ['v', 'sv', 'vhd', 'vhdl'] }, title: t('选择顶层源文件', 'Select top-level HDL source')
+          filters: isTcl ? { [t('Tcl 脚本', 'Tcl scripts')]: ['tcl'] } : { [t('HDL 源文件', 'HDL source files')]: ['v', 'sv', 'vhd', 'vhdl'] },
+          title: isTcl ? t('选择 Tcl 工程或综合脚本', 'Select Tcl project or synthesis script') : t('选择顶层源文件', 'Select top-level HDL source')
         });
         if (!uris || !uris[0]) return;
-        arg = { mode: 'source', path: uris[0].fsPath };
+        arg = { mode: isTcl ? 'tcl' : 'source', path: uris[0].fsPath };
       }
       if (!arg.mode || !arg.path) return;
       const token=session.begin();
@@ -780,7 +1453,6 @@ function activate(context) {
     vscode.commands.registerCommand('vivadoProjectExplorer.selectTreeSource', () => doRefresh())
   );
   // 强制重新读取工程（重读来源文件 + 磁盘文件清单）：切换工程/清单异常/想确保与磁盘同步时用。
-  // 同步清空 rtlparser 的文件级解析缓存（mtime 失效之外的兜底，确保彻底重读磁盘）。
   context.subscriptions.push(
     vscode.commands.registerCommand('vivadoProjectExplorer.reloadProject', (arg) => {
       let src = null;
@@ -821,28 +1493,52 @@ function activate(context) {
     })
   );
 
-  // 跳转到树快照记录的准确源码位置，不切换到另一种导航目标。
-  async function gotoDocLocation(file, line) {
+  const adjustLineForUnsavedEdits = (file, line) => {
+    if (!file || !Number.isFinite(line) || line <= 0) return line;
+    const key = pathKey(file);
+    const openDoc = (vscode.workspace.textDocuments || []).find(
+      d => d?.uri?.fsPath && pathKey(d.uri.fsPath) === key && d.isDirty
+    );
+    if (!openDoc) return line;
+    const edits = dirtyLineEdits.get(key);
+    if (!edits || !edits.length) return line;
+    let adjusted = Math.trunc(line);
+    for (const edit of edits) {
+      if (adjusted > edit.endLine || (adjusted === edit.startLine && edit.delta > 0 && edit.startCol === 0)) {
+        adjusted += edit.delta;
+      } else if (adjusted > edit.startLine && edit.delta < 0) {
+        adjusted = Math.max(edit.startLine, adjusted + edit.delta);
+      }
+    }
+    return Math.max(1, adjusted);
+  };
+
+  // 跳转到树快照记录的准确源码位置，不切换到另一种导航目标；若文件存在未保存增删行，仅做纯 UI 行号偏移校正。
+  async function gotoDocLocation(file, line, options = {}) {
     if (!file) {
       vscode.window.showInformationMessage(t('该节点无可读源码（原语/加密IP/黑盒），无法跳转。', 'This node has no readable source (primitive, encrypted IP, or black box).'));
       return false;
     }
+    const effectiveLine = (!options.alreadyAdjusted && Number.isFinite(line) && line > 0)
+      ? adjustLineForUnsavedEdits(file, line)
+      : line;
     let stage = 'openTextDocument';
     try {
       const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(file));
       stage = 'showTextDocument';
       const editor = await vscode.window.showTextDocument(doc);
       stage = 'selectLocation';
-      if (line > 0) {
-        const pos = new vscode.Position(line - 1, 0);
+      if (effectiveLine > 0) {
+        const clampedLine = Math.min(Math.max(1, Math.trunc(effectiveLine)), Math.max(1, doc.lineCount || Math.trunc(effectiveLine)));
+        const pos = new vscode.Position(clampedLine - 1, 0);
         editor.selection = new vscode.Selection(pos, pos);
         editor.revealRange(new vscode.Range(pos, pos), vscode.TextEditorRevealType.InCenter);
       }
       return true;
     } catch (e) {
-      const detail = `[source-navigation] ${stage} ${file}:${line}\n${e.stack || e.message || e}`;
-      outCh.appendLine(detail); boot(detail);
-      vscode.window.showErrorMessage(t('打开文件失败: ', 'Could not open file: ') + file + ':' + line + ' (' + stage + ': ' + e.message + ')');
+      const detail = `[source-navigation] ${stage} ${file}:${effectiveLine}\n${e.stack || e.message || e}`;
+      outCh.appendLine(detail);
+      vscode.window.showErrorMessage(t('打开文件失败: ', 'Could not open file: ') + file + ':' + effectiveLine + ' (' + stage + ': ' + e.message + ')');
       return false;
     }
   }
@@ -921,153 +1617,179 @@ function activate(context) {
 
   // 激活时：始终扫描一次（三模式全扫填充「工程来源」节点）；有缓存来源则直接加载，
   // 没有则不弹窗，等用户在上方「工程来源」节点里点选。
-  boot('before doRefresh');
   const refreshDone = (async () => {
     try { await doRefresh(); }
-    catch (e) { boot('doRefresh rejected: ' + (e && (e.stack || e.message) || e)); }
+    catch (e) { outCh.appendLine('[refresh] rejected: ' + (e && (e.stack || e.message) || e)); }
   })();
-  boot('after doRefresh (async started)');
 
-  // ── AI 联动（aiAdapter.js）：首次即带 --port 0 打开可见 OpenCode TUI，
-  //    界面/API 共用一个进程 → 恢复工程历史 session → 后续注入进入该会话。
-  //    【重试恢复】：activate 时 opencode 往往还没起来（官方 TUI 启动慢）——
-  //    首次失败后后台轮询重试（最多 5 次 × 10s），起来后自动恢复会话。 ──
-  // ⚠️ 【必须让位于刷树】树是用户打开 VSCode 后第一眼要看到的东西，而 AI 初始化内部有
-  //    最长 20s 的「等本窗口 opencode 就绪」轮询（每 500ms 一次 findOwnWindowServer，
-  //    每次都要 spawn tasklist + netstat 子进程）——与树刷新抢同一个事件循环，
-  //    会把刷树拖慢数秒（实测 ensureServer 单次就要 21s）。故：① 链在 doRefresh 之后；
-  //    ② 再让出一个宏任务，保证树的重绘先拿到事件循环。
-  // 【总开关】ai.enabled 默认 true；关掉则完全不自动初始化 AI（不拉起任何工具）
-  const aiCfg = () => { try { return vscode.workspace.getConfiguration('vivadoProjectExplorer'); } catch (e) { return null; } };
-  const aiEnabled = (() => { const c = aiCfg(); const v = c && c.get('ai.enabled'); return v === undefined ? true : !!v; })();
-  const aiTool = (() => { const c = aiCfg(); const v = c && c.get('ai.tool'); return v || 'opencode'; })();
-  boot('ai enabled=' + aiEnabled + ' tool=' + aiTool);
-  if (!aiEnabled) { boot('ai 联动已在配置中关闭，跳过自动初始化'); }
-  // 【只有 opencode 需要激活时初始化】下面这套是"把 opencode TUI 切回该工程的历史会话"，
-  // 依赖运行中的 opencode server + TUI 在前台。dsh/zcode/generic 也没有常驻 UI 可切。
-  // （曾经的 claude 是一次性 `claude -p`，同样没有；该适配器已停用，见
-  //  ui_design/adapters/builtin.js 顶部。）以前没判工具，非 opencode 模式下也会去拉
-  //  opencode，白等 5×10s 还弹一个"启动失败"警告。
-  else if (aiTool !== 'opencode') {
-    boot('工具=' + aiTool + ' 无需激活时初始化（仅 opencode 需要切回 TUI 会话），跳过');
-  }
-  else {
-  boot('before require aiAdapter');
-  const ai = require('./aiAdapter');
-  boot('after require aiAdapter');
-  const aiOut = outCh;   // 复用输出通道
-  refreshDone.then(() => new Promise(r => setTimeout(r, 0))).then(async () => {
-    const root = workspaceRoot();
-    if (!root) return;   // 无工作区不拉起
-    let lastErr = null;
-    for (let attempt = 1; attempt <= 5; attempt++) {
+  // AI backend startup is owned by one service and starts only after the project
+  // refresh has yielded to the UI event loop.
+  const aiEnabled = require('./ai/backends/aiBridge').cfg(vscode, 'ai.enabled', true);
+  if (aiEnabled) {
+    refreshDone.then(() => new Promise(resolve => setTimeout(resolve, 0))).then(async () => {
       try {
-        const sess = await ai.getCurrentSession(root, null, vscode);
-        // 窗口级定向信息：scoped=true = 已锁定【本窗口】的 opencode server（多窗口下不会串到别的窗口）
-        const where = sess.ok
-          ? `（${sess.scoped ? '本窗口 server :' + sess.port : '全局 server :' + sess.port + '（未识别到本窗口终端，多窗口时可能串台）'}）`
-          : '';
-        if (sess.ok) {
-          if (sess.isNew) {
-            // 无历史会话 → 新建（合理结果，直接返回）
-            const note = '新创建';
-            aiOut.appendLine(`[ai] opencode 就绪，${note} ${sess.sessionId}${sess.title ? '「' + sess.title + '」' : ''}${attempt > 1 ? '（第' + attempt + '次重试）' : ''}${where}`);
-            vscode.window.setStatusBarMessage('$(check) Vivado AI: ' + note, 8000);
-            return;
-          }
-          if (sess.resumed) {
-            // 命中历史会话且 TUI 已切回 → 真正恢复成功
-            const note = '已恢复上次会话';
-            aiOut.appendLine(`[ai] opencode 就绪，${note} ${sess.sessionId}${sess.title ? '「' + sess.title + '」' : ''}${attempt > 1 ? '（第' + attempt + '次重试）' : ''}${where}`);
-            vscode.window.setStatusBarMessage('$(check) Vivado AI: ' + note, 8000);
-            return;
-          }
-          // ok 但 !resumed && !isNew：找到会话但 TUI 切回失败（select-session 未生效，
-          // 常见于 TUI 尚未就绪）——当作可重试错误，不误报"已恢复"，继续轮询。
-          lastErr = '找到会话 ' + (sess.sessionId || '').slice(0, 12) + ' 但 TUI 切回失败: ' + (sess.selectErr || '未知');
-        } else {
-          lastErr = sess.error;
-          // permanent = 重试也不会好（CLI 不存在这类）。立即停，别把 5×10s 耗在
-          // 必然失败的事上——本机 opencode 被 workbuddy 升级 node 带走时，白等过 150s。
-          if (sess.permanent) {
-            aiOut.appendLine('[ai] ' + lastErr);
-            vscode.window.showWarningMessage(t('Vivado AI 联动不可用: ', 'Vivado AI integration is unavailable: ') + lastErr);
-            return;
-          }
-        }
-      } catch (e) {
-        lastErr = e.message;
-        if (e && e.permanent) {
-          aiOut.appendLine('[ai] ' + lastErr);
-          vscode.window.showWarningMessage(t('Vivado AI 联动不可用: ', 'Vivado AI integration is unavailable: ') + lastErr);
-          return;
-        }
+        dshRuntime?.notifyStartupScanSettled?.({ hasProject: Boolean(session.read()?.source), aiEnabled: true });
+        await dshRuntime.startSelected({ workspaceDir: workspaceRoot() || '' });
+      } catch (error) {
+        outCh.appendLine(`[ai] selected backend startup failed: ${String(error?.stack || error)}`);
       }
-      aiOut.appendLine(`[ai] 第${attempt}次未就绪（${lastErr}），10s 后重试…`);
-      if (attempt < 5) await new Promise(r => setTimeout(r, 10000));
-    }
-    aiOut.appendLine('[ai] opencode 启动失败（重试 5 次耗尽）: ' + lastErr);
-    vscode.window.showWarningMessage(t('Vivado AI 联动启动失败: ', 'Could not start Vivado AI integration: ') + lastErr + ' ' + t('（可稍后右键"测试注入"重试）', '(right-click and choose Test AI connection to retry)'));
-  });
-  }   // end if(aiEnabled)
-  // 命令：手动注入一条消息到当前会话（供测试/调试）
+    });
+  } else {
+    refreshDone.then(() => {
+      try {
+        dshRuntime?.notifyStartupScanSettled?.({ hasProject: Boolean(session.read()?.source), aiEnabled: false });
+      } catch (_) { /* best-effort panel restore notification */ }
+    });
+  }
+  // Manual tasks use the same selected backend contract as UI workflows.
   context.subscriptions.push(
     vscode.commands.registerCommand('vivadoProjectExplorer.aiInject', async () => {
-      const root = workspaceRoot();
-      if (!root) { vscode.window.showInformationMessage(t('无工作区', 'No workspace')); return; }
-      const msg = await vscode.window.showInputBox({ prompt: t('注入消息到 opencode 当前会话', 'Send a message to the current OpenCode session') });
+      const state=session.read();
+      if (!state) { vscode.window.showInformationMessage(t('请先选择工程', 'Select a project first')); return; }
+      if (typeof dshRuntime?.connect === 'function') {
+        const st = await dshRuntime.connect({ interactive: true });
+        if (st?.status !== 'connected') return;
+      }
+      const msg = await vscode.window.showInputBox({ prompt: t('发送任务到当前 AI 会话', 'Send a task to the selected AI Session') });
       if (!msg) return;
       try {
-        const res = await ai.autoInject(root, msg, null, vscode);
-        vscode.window.showInformationMessage(t('已注入到 ', 'Sent to ') + (res.isNew ? t('新会话', 'new session') : t('会话', 'session')) + ` ${res.sessionId.slice(0, 12)}…`);
+        if (typeof dshRuntime.openPanel === 'function') {
+          await dshRuntime.openPanel({ autoSelectLatest: true }).catch(() => {});
+        }
+        const activeSessionId = dshRuntime.projectBindings?.getSelected?.()?.sessionId || '';
+        const result=await dshRuntime.dispatchTask({
+          capabilityId:'manual',taskType:'manual',objectId:`manual:${require('crypto').randomUUID()}`,moduleName:'Manual DSH task',
+          sourceFile:state.source.path,projectDir:workspaceRoot() || (state.source?.path ? path.dirname(state.source.path) : ''),prompt:msg,
+          feature:'manual',preferVisibleSession:true,sessionId:activeSessionId,legacyPayload:{task:msg,timeoutMs:0},
+        });
+        if (!result?.ok && isToolchainMissingError(result)) return;
+        if (result?.sessionId && result.sessionId !== activeSessionId && typeof dshRuntime.openPanel === 'function') {
+          void dshRuntime.openPanel({ sessionId: result.sessionId, reveal: false }).catch(() => {});
+        }
+        const backendLabel = result.backend || result.tool || 'AI';
+        const sessionPrefix = String(result.sessionId || '').slice(0, 12);
+        const statusLabel = result.status || 'accepted';
+        vscode.window.showInformationMessage(t(
+          `已发送到 ${backendLabel} 会话 ${sessionPrefix}…（${statusLabel}）`,
+          `Sent to ${backendLabel} session ${sessionPrefix}… (${statusLabel})`
+        ));
       } catch (e) {
-        vscode.window.showErrorMessage(t('注入失败: ', 'Message injection failed: ') + e.message);
+        if (isToolchainMissingError(e)) return;
+        vscode.window.showErrorMessage(t('AI 派工失败: ', 'AI dispatch failed: ') + e.message);
       }
     })
   );
 
   // 图/渲染后端：打一行，出问题能一眼看出跑的哪条路（native 还是 js）。
-  // 原生库加载失败时这里是唯一能看到"为什么慢了/为什么行为变了"的地方。
   try {
-    const gp = require('./ui_design/graphProvider');
-    const out = (outputChannels && outputChannels.bd) || null;
     const line = '[backend] ' + gp.describe()
       + (gp.nativeAvailable() ? '' : '  原生库加载失败: ' + gp.nativeError());
-    if (out) out.appendLine(line);
-    _BOOT(line);
+    outCh.appendLine(line);
   } catch (e) { /* 诊断日志不影响激活 */ }
 
-  // 任务B（ui_design）：Block Design 视图入口（TASKS.md D0 最小挂钩）
-  boot('before webviewProvider.activate');
+  // Workflow TreeView & AI workflow commands (decoupled from BD View).
+  const workflowProvider = require('./ai/workflow/workflowProvider').registerWorkflow({
+    context,
+    vscode,
+    dshRuntime,
+    output: outCh,
+  });
+
+  // Block Design 视图入口（只读订阅底层原生产物事件，与 AI/DSH 平级零耦合）。
+  let bdWebview = null;
+  bdWebview = require('./rtl-view/bd-layout-routing/webviewProvider');
+  bdWebview.activate(context);
+  const matchesActiveProject = (active, projectKey) => {
+    if (!active) return false;
+    if (!projectKey) return true;
+    const norm = v => (process.platform === 'win32' ? String(v || '').toLowerCase() : String(v || ''));
+    const target = norm(projectKey);
+    return target === norm(active.key) ||
+      target === norm(active.contextKey) ||
+      target === norm(active.sourcePath) ||
+      target === norm(active.projectState?.proj?.srcKey);
+  };
+
+  dshRuntime.setUiActions({
+    openSourceLocation: async (payload, locationArg) => {
+      const target = payload && typeof payload === 'object' ? payload : {};
+      const targetFile = typeof target.file === 'string' ? target.file : '';
+      const rawLine = Number.isFinite(Number(target.line)) ? Math.trunc(Number(target.line)) : 0;
+      const location = target.location || locationArg || 'definition';
+      const nodeId = target.nodeId || '';
+      if (!targetFile) throw new Error('The requested node has no readable source location');
+      const effectiveLine = rawLine > 0 ? adjustLineForUnsavedEdits(targetFile, rawLine) : 0;
+      const opened = await gotoDocLocation(targetFile, effectiveLine, { alreadyAdjusted: true });
+      return { opened: opened !== false, location, nodeId, file: targetFile, line: effectiveLine, dirty: Boolean(target.dirty) };
+    },
+    locateHierarchyNode: async cell => {
+      const nodeId = cell?.nodeId;
+      if (!nodeId) throw new Error('The hierarchy node has no stable Slang node ID');
+      if (!provider.graph || provider.graph.disposed || !provider.data) throw new Error('Airtl Project Sources has no ready hierarchy view');
+      const item = provider.treeItemForNode(nodeId);
+      if (!item) throw new Error('The requested node is no longer present in Project Sources');
+      await treeView.reveal(item, { select: true, focus: true, expand: true });
+      return { located: true, nodeId };
+    },
+    openBlockView: async cell => {
+      const nodeId = cell?.nodeId;
+      if (!nodeId) throw new Error('The hierarchy node has no stable Slang node ID');
+      if (!provider.graph || provider.graph.disposed) throw new Error('Airtl has no ready graph for Block View');
+      const modName = cell.module || cell.moduleName || '';
+      const scopeContext = cell.scopeContext || (cell.rootModule
+        ? {
+          rootModule: cell.rootModule,
+          rootParams: cell.rootParams || {},
+          instances: Array.isArray(cell.instances) ? cell.instances : [],
+          nodeId,
+        }
+        : undefined);
+      const target = {
+        nodeId,
+        module: modName,
+        moduleName: modName,
+        instanceFile: cell.instanceFile || cell.file || '',
+        instanceLine: cell.instanceLine || cell.line || 0,
+        ...(scopeContext ? { scopeContext } : {}),
+      };
+      const opened = await vscode.commands.executeCommand('vivadoBD.openScope', target);
+      return { opened: opened !== false, nodeId, module: modName };
+    },
+    refreshProjectView: async projectKey => {
+      const active = dshRuntime.getProjectContext();
+      if (!matchesActiveProject(active, projectKey)) throw new Error('The active Airtl project changed before the view refresh');
+      await vscode.commands.executeCommand('vivadoProjectExplorer.refresh');
+      return { refreshed: true, projectKey: projectKey || active.key, reparsed: false };
+    },
+    listSceneNets: async ({ projectKey, ...page } = {}) => {
+      const active = dshRuntime.getProjectContext();
+      if (!matchesActiveProject(active, projectKey)) throw new Error('The active Airtl project changed before reading Block View nets');
+      return vscode.commands.executeCommand('vivadoBD.listSceneNets', { projectKey: projectKey || active.key, ...page });
+    },
+    highlightSceneNet: async ({ projectKey, ...selection } = {}) => {
+      const active = dshRuntime.getProjectContext();
+      if (!matchesActiveProject(active, projectKey)) throw new Error('The active Airtl project changed before highlighting the net');
+      return vscode.commands.executeCommand('vivadoBD.highlightSceneNet', { projectKey: projectKey || active.key, ...selection });
+    },
+  });
+
+  // Architecture design: independent document lifecycle and panel. It shares
+  // the workspace root only; it does not join the source-project transaction.
   try {
-    require('./ui_design/webviewProvider').activate(context);
-    boot('after webviewProvider.activate');
+    require('./architecture/panel').registerArchitecture({
+      context,
+      vscode,
+      output: outCh,
+      workspaceRoot: workspaceRoot(),
+      dshRuntime,
+      workflowProvider,
+    });
   } catch (e) {
-    boot('webviewProvider.activate THREW: ' + (e && (e.stack || e.message) || e));
-    throw e;
+    outCh.appendLine('[architecture] registration failed: ' + String(e && (e.stack || e.message) || e));
   }
 
-  // 出厂默认 → 全局配置目录 C:/userconfig/rtlassistant/：
-  //   ref_skill/<技能>/          → skills/<技能>/          真实技能副本
-  //   prompts/_base/system.md    → system.md               系统提示词副本（只能内联，不走技能机制）
-  //   prompts/_base/flow.md      → flow.md                 流程共享约定副本
-  //   prompts/<功能>/task.md     → tasks/<功能>.md         用户层任务句模板
-  // 只补缺失 / 用户没动过才更新（清单判据），不覆盖用户在全局配置里的改动。
-  // 全局配置目录是任务规划指定的唯一真实副本源；AI 工具的 skills 发现目录不读它，
-  // 注入消息直接给 <目录>/skills/<名>/SKILL.md 绝对路径让 AI Read，不依赖自动发现。
-  try {
-    const defaults = require('./ui_design/extractSkills');
-    const r = defaults.installDefaults();
-    outCh.appendLine('[defaults] 出厂默认 → ' + require('./ui_design/globalConfig').CONFIG_DIR +
-      '：新增(' + (r.synced.join(', ') || '无') + ') 更新(' + (r.updated.join(', ') || '无') +
-      ') 用户改过保留(' + (r.skipped.join(', ') || '无') + ')' +
-      (r.failed.length ? ' 失败(' + r.failed.join(', ') + ')' : ''));
-  } catch (e) {
-    outCh.appendLine('[defaults] 同步失败(非致命): ' + e.message);
-  }
-  boot('activate() end');
   if (process.env.AIRTL_TEST_MODE === '1')
-    return { projectTree: provider, systemVerilog: svLanguageService };
+    return { projectTree: provider, systemVerilog: svLanguageService, dshRuntime, workflowProvider, fileWatcherPool };
 }
 
 function deactivate() {}

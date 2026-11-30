@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Airtl FPGA 设计规则",
+    "description": "在每轮 DSH Agent 提示词中加入简洁的 RTL、FPGA 与 SoC 工程规则。"
+  }
+}

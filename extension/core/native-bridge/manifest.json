@@ -1,0 +1,421 @@
+{
+  "functions": [
+    "vivadoLocate",
+    "vivadoVersions",
+    "vivadoExecutable",
+    "isZipBuffer",
+    "projectGeneratedFiles",
+    "projectLoad",
+    "projectDiscover",
+    "projectWalk",
+    "projectSelect",
+    "projectCached",
+    "projectCachedPath",
+    "projectUpdateCache",
+    "isSimHdlFile",
+    "inferSimTop",
+    "loadBdModuleDefs",
+    "hasTopDirective",
+    "resolveTopDirective",
+    "resolveTclFilePaths",
+    "pathSlash",
+    "safeFileId",
+    "deriveTbBase",
+    "tbOutputPaths",
+    "parseJsonText",
+    "svParseText",
+    "svFormatTokens",
+    "svIndexText",
+    "utf8CoordIndex",
+    "vhdlValidateFacts",
+    "hdlStableId",
+    "hdlClassifyConnection",
+    "svFormatNative",
+    "vhdlWorkerConfigure",
+    "vhdlWorkerStatus",
+    "vhdlWorkerStart",
+    "vhdlWorkerRequest",
+    "vhdlWorkerCancel",
+    "vhdlWorkerRestart",
+    "vhdlWorkerAnalyzeAndApply",
+    "vhdlWorkerDispose",
+    "stripComments",
+    "version",
+    "matchBusPortName",
+    "roleByPrefix",
+    "inferBusInterfaces",
+    "applyBusDirections",
+    "classifyExpr",
+    "extractParamValues",
+    "parseOverrideList",
+    "evalIntExpr",
+    "matchBusPort",
+    "groupBusPorts",
+    "extractAssigns",
+    "layoutScope",
+    "locatePortExpr",
+    "planRewire",
+    "applyEdits",
+    "isGeneratedHdlPath",
+    "extractModules",
+    "extractInstances",
+    "looksLikePrimitive",
+    "parseVerilogPorts",
+    "parseVhdlPorts",
+    "buildHierarchyFromDefs",
+    "pickTopLevelFromCands",
+    "stripTclComments",
+    "collectVars",
+    "expandVars",
+    "stripTclQuotes",
+    "normalizeTopName",
+    "extractTopDirectives",
+    "extractTopDirective",
+    "extractFilePaths",
+    "extractTopModule",
+    "extractPart",
+    "extractFileSetTopModule",
+    "parseFileSets",
+    "extractSimFiles",
+    "foldBusView",
+    "prepareScopeForUI",
+    "graphLoad",
+    "graphReadNodes",
+    "graphFactVersion",
+    "graphReadFacts",
+    "graphCheckpoint",
+    "graphFree",
+    "graphInvalidate",
+    "graphStats",
+    "graphSlangElaboration",
+    "graphIndex",
+    "graphTopCandidates",
+    "graphHierarchy",
+    "graphDump",
+    "graphApplyHdlFacts",
+    "graphReadHdlFacts",
+    "graphHdlSnapshotInfo",
+    "graphSetHdlContext",
+    "graphHdlHierarchy",
+    "renderScope",
+    "graphRenderScope",
+    "renderScene",
+    "refineScene",
+    "genStubTb",
+    "collectSelectedSubgraph",
+    "moduleIconId",
+    "moduleKindTag",
+    "licenseSetLicense",
+    "licenseUseDefault",
+    "licenseMachineId",
+    "licenseAuthNow",
+    "licenseState",
+    "normalizeIpName",
+    "looseIpKey",
+    "ipFamilyKey",
+    "lookupPortDir",
+    "lookupPortWidth",
+    "setIpPortData",
+    "graphSaveCheckpoint",
+    "graphLoadCheckpoint"
+  ],
+  "values": {
+    "vivadoBases": [
+      "C:/Xilinx/Vivado",
+      "D:/Xilinx/Vivado",
+      "E:/Xilinx/Vivado",
+      "C:/AMDDesignTools/Vivado",
+      "D:/AMDDesignTools/Vivado"
+    ],
+    "projectSkipDirs": [
+      ".Xil",
+      ".git",
+      ".history",
+      ".vs",
+      "dist",
+      "node_modules",
+      "out",
+      "xsim.dir"
+    ]
+  },
+  "rpcTraits": {
+    "defaults": {
+      "lane": "graph",
+      "fastLane": false,
+      "nonKilling": false,
+      "timeoutLabel": "Task",
+      "timeoutErrorCode": "AIRTL_TASK_TIMEOUT"
+    },
+    "concurrentLanes": [
+      "control",
+      "ai"
+    ],
+    "asyncWrappers": [
+      "projectDiscover",
+      "projectCached",
+      "projectUpdateCache",
+      "pickTopLevelFromCands",
+      "extractModules",
+      "stripComments",
+      "vivadoLocate",
+      "graphHierarchy",
+      "graphIndex",
+      "graphTopCandidates",
+      "graphFree",
+      "graphInvalidate",
+      "graphSlangElaboration",
+      "graphFactVersion",
+      "graphReadNodes",
+      "graphReadFacts",
+      "graphApplyHdlFacts",
+      "graphReadHdlFacts",
+      "graphHdlSnapshotInfo",
+      "graphSetHdlContext",
+      "graphHdlHierarchy",
+      "graphRenderScope",
+      "renderScope",
+      "utf8CoordIndex",
+      "vhdlValidateFacts",
+      "hdlStableId",
+      "hdlClassifyConnection",
+      "svFormatNative",
+      "vhdlWorkerConfigure",
+      "vhdlWorkerStatus",
+      "vhdlWorkerStart",
+      "vhdlWorkerRequest",
+      "vhdlWorkerCancel",
+      "vhdlWorkerRestart",
+      "vhdlWorkerAnalyzeAndApply",
+      "vhdlWorkerDispose"
+    ],
+    "prefixes": {
+      "mcp.": {
+        "lane": "control",
+        "nonKilling": true
+      },
+      "dsh.": {
+        "lane": "control",
+        "nonKilling": true
+      },
+      "ai.": {
+        "lane": "control",
+        "nonKilling": true
+      }
+    },
+    "methods": {
+      "__describe": {
+        "lane": "control"
+      },
+      "svParseText": {
+        "lane": "fast",
+        "fastLane": true
+      },
+      "svFormatTokens": {
+        "lane": "fast",
+        "fastLane": true
+      },
+      "svIndexText": {
+        "lane": "fast",
+        "fastLane": true
+      },
+      "svFormatNative": {
+        "lane": "fast",
+        "fastLane": true
+      },
+      "utf8CoordIndex": {
+        "lane": "fast",
+        "fastLane": true
+      },
+      "renderScope": {
+        "graphHandleArg": true
+      },
+      "renderScene": {
+        "graphHandleArg": true
+      },
+      "refineScene": {
+        "graphHandleArg": true
+      },
+      "vhdlWorkerConfigure": {
+        "lane": "control",
+        "fastLane": true
+      },
+      "vhdlWorkerStatus": {
+        "lane": "control",
+        "fastLane": true
+      },
+      "vhdlWorkerCancel": {
+        "lane": "control",
+        "fastLane": true
+      },
+      "vhdlWorkerRestart": {
+        "lane": "control",
+        "fastLane": true
+      },
+      "vhdlWorkerDispose": {
+        "lane": "control",
+        "fastLane": true
+      },
+      "vhdlWorkerStart": {
+        "lane": "graph",
+        "nonKilling": true,
+        "timeoutMsKey": "requestTimeoutMs",
+        "timeoutPadMs": 30000,
+        "minTimeoutMs": 120000,
+        "timeoutLabel": "VHDL",
+        "timeoutErrorCode": "AIRTL_VHDL_TASK_TIMEOUT"
+      },
+      "vhdlWorkerRequest": {
+        "lane": "graph",
+        "nonKilling": true,
+        "timeoutMsKey": "requestTimeoutMs",
+        "timeoutPadMs": 30000,
+        "minTimeoutMs": 120000,
+        "timeoutLabel": "VHDL",
+        "timeoutErrorCode": "AIRTL_VHDL_TASK_TIMEOUT"
+      },
+      "vhdlWorkerAnalyzeAndApply": {
+        "lane": "graph",
+        "graphHandleArg": true,
+        "nonKilling": true,
+        "timeoutMsKey": "requestTimeoutMs",
+        "timeoutPadMs": 30000,
+        "minTimeoutMs": 120000,
+        "timeoutLabel": "VHDL",
+        "timeoutErrorCode": "AIRTL_VHDL_TASK_TIMEOUT"
+      },
+      "dsh.configure": {
+        "lane": "control",
+        "nonKilling": true,
+        "replayGroup": "dshConfig",
+        "replayMode": "latestObjectArg",
+        "replayPhase": "postPush",
+        "replayOrder": 15,
+        "replayBestEffort": true,
+        "replayOnlyWhenOk": true
+      },
+      "dsh.start": {
+        "lane": "control",
+        "nonKilling": true,
+        "timeoutMsKey": "requestTimeoutMs",
+        "timeoutPadMs": 60000,
+        "minTimeoutMs": 180000,
+        "timeoutLabel": "AI",
+        "timeoutErrorCode": "AIRTL_AI_TASK_TIMEOUT",
+        "replayGroup": "dshSession",
+        "replayMode": "latestCall",
+        "replayPhase": "postPush",
+        "replayOrder": 18,
+        "replayBestEffort": true,
+        "replayOnlyWhenOk": true,
+        "replayAsyncOnly": true
+      },
+      "dsh.stop": {
+        "lane": "control",
+        "nonKilling": true,
+        "replayGroup": "dshSession",
+        "replayMode": "clearGroup"
+      },
+      "dsh.stopHost": {
+        "lane": "control",
+        "nonKilling": true,
+        "replayGroup": "dshSession",
+        "replayMode": "clearGroup"
+      },
+      "dsh.restart": {
+        "lane": "control",
+        "nonKilling": true,
+        "timeoutMsKey": "requestTimeoutMs",
+        "timeoutPadMs": 60000,
+        "minTimeoutMs": 180000,
+        "timeoutLabel": "AI",
+        "timeoutErrorCode": "AIRTL_AI_TASK_TIMEOUT"
+      },
+      "ai.invoke": {
+        "lane": "ai",
+        "nonKilling": true,
+        "timeoutMsKey": "aiInvokeTimeoutMs",
+        "timeoutFromLocatorJson": {
+          "argIndex": 1,
+          "padMs": 30000,
+          "minTimeoutMs": 60000
+        },
+        "timeoutLabel": "AI",
+        "timeoutErrorCode": "AIRTL_AI_TASK_TIMEOUT"
+      },
+      "licenseUseDefault": {
+        "replayGroup": "license",
+        "replayMode": "latestCall",
+        "replayPhase": "prePush",
+        "replayOrder": 10,
+        "replayBestEffort": false
+      },
+      "licenseSetLicense": {
+        "replayGroup": "license",
+        "replayMode": "latestCall",
+        "replayPhase": "prePush",
+        "replayOrder": 10,
+        "replayBestEffort": false
+      },
+      "mcp.publishEpoch": {
+        "lane": "control",
+        "nonKilling": true,
+        "graphHandleFields": [
+          "graphHandle"
+        ],
+        "replayGroup": "epoch",
+        "replayMode": "latestObjectArg",
+        "replayFields": [
+          "workspaceFolderKey",
+          "contextKey",
+          "manifestPaths"
+        ],
+        "replayPhase": "postPush",
+        "replayOrder": 10,
+        "replayBestEffort": true
+      },
+      "mcp.authorizeSession": {
+        "lane": "control",
+        "nonKilling": true,
+        "replayGroup": "authorizedSessions",
+        "replayMode": "keyedSet",
+        "replayKeyArgIndex": 0,
+        "replayPhase": "postPush",
+        "replayOrder": 20,
+        "replayBestEffort": true
+      },
+      "mcp.revokeSession": {
+        "lane": "control",
+        "nonKilling": true,
+        "replayGroup": "authorizedSessions",
+        "replayMode": "keyedDelete",
+        "replayKeyArgIndex": 0
+      },
+      "mcp.setDelegatedTools": {
+        "lane": "control",
+        "nonKilling": true,
+        "replayGroup": "delegatedTools",
+        "replayMode": "latestNonEmptyArgs",
+        "replayPhase": "postPush",
+        "replayOrder": 30,
+        "replayBestEffort": true
+      }
+    }
+  },
+  "statePushTraits": {
+    "ch2ReplayOrder": [
+      "PushWorkspaceInit",
+      "PushSecrets",
+      "PushVisiblePanels",
+      "PushLicense"
+    ],
+    "setAccumulatorPushes": {
+      "PushDirtyFiles": {
+        "itemsField": "paths",
+        "singleItemField": "path",
+        "activeFlagField": "dirty"
+      }
+    }
+  },
+  "version": "airtl 0.1.0",
+  "nativePath": ""
+}

@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src {{cspSource}} data:; style-src {{cspSource}} 'unsafe-inline'; script-src 'nonce-{{nonce}}' {{cspSource}}; font-src {{cspSource}};">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="{{x6CssUri}}">
+  <link rel="stylesheet" href="{{cssUri}}">
+  <title>Airtl Architecture Design</title>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand" title="Airtl Architecture Design">
+        <span class="brand-mark">A</span>
+        <span class="brand-text"><strong>Architecture</strong><span id="designTitle" class="muted"></span></span>
+      </div>
+      <nav class="tools" aria-label="Canvas tools">
+        <button id="selectTool" class="tool active" title="Select (V)">Select</button>
+        <button id="connectTool" class="tool" data-user-write="1" title="Connect (C): click a module then its target, or drag from a shape onto a target. Esc cancels the wire; Esc again returns to Select.">Connect</button>
+        <span class="tool-sep" aria-hidden="true"></span>
+        <button id="undoButton" data-user-write="1" title="Undo (Ctrl+Z)">Undo</button>
+        <button id="redoButton" data-user-write="1" title="Redo (Ctrl+Shift+Z)">Redo</button>
+        <button id="deleteButton" data-user-write="1" title="Delete selection (Delete)">Delete</button>
+        <button id="layoutButton" data-user-write="1" title="Lay out this level; relations are unchanged">Auto layout</button>
+        <button id="fitButton" title="Fit level (F)">Fit</button>
+      </nav>
+      <div class="edit-target" title="Every edit writes to exactly this target">
+        <span class="edit-target-label">Editing</span>
+        <select id="editTarget" aria-label="Edit target"></select>
+        <span id="candidateBadge" class="candidate-badge hidden"></span>
+      </div>
+      <div class="panel-toggles">
+        <button id="toggleLibrary" class="subtle" title="Show or hide the shape library and structure ([)" aria-controls="libraryPane" aria-expanded="true">Library</button>
+        <button id="toggleInspector" class="subtle" title="Show or hide details, sources, AI and compare (])" aria-controls="inspectorPane" aria-expanded="true">Details</button>
+      </div>
+    </header>
+
+    <div id="banner" class="banner hidden" aria-live="polite"></div>
+
+    <div class="main" id="mainGrid">
+      <aside id="libraryPane" class="left-pane">
+        <section class="pane-section library-section">
+          <div class="pane-heading"><h3>Shapes</h3><span class="muted">drag to canvas</span></div>
+          <div id="shapeLibrary" class="shape-library">
+            <div class="shape-item" draggable="true" data-shape="rectangle" data-type="component" title="Drag a rectangle onto the canvas">
+              <span class="shape-preview rectangle"></span><span>Rectangle</span>
+            </div>
+            <div class="shape-item" draggable="true" data-shape="ellipse" data-type="component" title="Drag an ellipse onto the canvas">
+              <span class="shape-preview ellipse"></span><span>Ellipse</span>
+            </div>
+            <div class="shape-item" draggable="true" data-shape="text" data-type="component" title="Drag a text label onto the canvas">
+              <span class="shape-preview text">T</span><span>Text</span>
+            </div>
+            <div class="shape-item" draggable="true" data-shape="subsystem" data-type="subsystem" title="Drag a subsystem onto the canvas">
+              <span class="shape-preview subsystem"></span><span>Subsystem</span>
+            </div>
+          </div>
+        </section>
+        <section class="pane-section tree-section">
+          <div class="pane-heading"><h3>Structure</h3><span id="treeSummary" class="muted"></span></div>
+          <div id="levelPageBar" class="level-page-bar hidden" aria-live="polite">
+            <span id="levelPageText" class="level-page-text"></span>
+            <button id="loadMoreLevel" class="subtle" type="button">Load more</button>
+            <button id="retryLevelPage" class="subtle hidden" type="button">Retry</button>
+          </div>
+          <div id="tree" class="tree" role="tree"></div>
+          <div id="connectionList" class="connection-list"></div>
+        </section>
+      </aside>
+
+      <section class="canvas-column">
+        <div id="breadcrumb" class="breadcrumb"></div>
+        <div id="canvasHost" class="canvas-host">
+          <div id="canvas" class="canvas"></div>
+          <div id="toolBadge" class="tool-badge select" aria-live="polite">Select</div>
+          <div id="alignBar" class="align-bar hidden" role="toolbar" aria-label="Align selected modules">
+            <div class="align-inline">
+              <span class="align-label">Align</span>
+              <button type="button" data-align="left" title="Align left edges">Left</button>
+              <button type="button" data-align="center" title="Align horizontal centres">Center</button>
+              <button type="button" data-align="right" title="Align right edges">Right</button>
+              <button type="button" data-align="top" title="Align top edges">Top</button>
+              <button type="button" data-align="middle" title="Align vertical centres">Middle</button>
+              <button type="button" data-align="bottom" title="Align bottom edges">Bottom</button>
+              <span class="align-sep" aria-hidden="true"></span>
+              <button type="button" data-distribute="horizontal" title="Distribute selected modules with equal horizontal gaps (3 or more)">Distribute H</button>
+              <button type="button" data-distribute="vertical" title="Distribute selected modules with equal vertical gaps (3 or more)">Distribute V</button>
+            </div>
+            <button id="alignMoreButton" class="align-more hidden" type="button"
+              aria-haspopup="true" aria-expanded="false"
+              aria-label="Arrange: align and distribute selected modules"
+              title="Arrange: align and distribute selected modules">Arrange</button>
+          </div>
+          <div id="alignOverflow" class="align-overflow hidden" role="menu" aria-label="Arrange commands"></div>
+          <button id="openLibrary" class="panel-reopen left hidden" type="button" title="Show the shape library and structure ([)">Shapes</button>
+          <button id="openInspector" class="panel-reopen right hidden" type="button" title="Show details, sources, AI and compare (])">Details</button>
+          <div id="canvasEmpty" class="canvas-empty hidden">
+            <strong>This level is empty</strong>
+            <span>Drag a module from the library, or double-click a subsystem in the tree to enter it.</span>
+          </div>
+          <div id="hoverCard" class="hover-card hidden" aria-live="polite"></div>
+          <div id="shapeDropGhost" class="shape-drop-ghost hidden" aria-hidden="true"></div>
+          <div id="edgeChooser" class="edge-chooser hidden" role="dialog" aria-label="Choose a connection"></div>
+          <div id="contextMenu" class="context-menu hidden" role="menu" aria-label="Canvas context menu"></div>
+          <div id="splitArea" class="split-area hidden">
+            <div class="split-pane"><div id="splitLeftLabel" class="split-label">Left</div><div id="splitLeftCanvas" class="split-canvas"></div></div>
+            <div class="split-pane"><div id="splitRightLabel" class="split-label">Right</div><div id="splitRightCanvas" class="split-canvas"></div></div>
+            <button id="closeSplitButton" class="split-close">Back to single view</button>
+          </div>
+          <div class="zoom-controls">
+            <button id="zoomOut" class="zoom-btn" type="button" title="Zoom out (-)">−</button>
+            <button id="zoomReset" class="zoom-badge" type="button" title="Reset zoom to 100%"><span id="zoomBadge">100%</span></button>
+            <button id="zoomIn" class="zoom-btn" type="button" title="Zoom in (+)">+</button>
+          </div>
+          <div id="canvasHelp" class="canvas-help muted">Drag empty space to select · drag a shape to move · drag a side dot or use Connect to link shapes · Space+drag pans</div>
+        </div>
+        <!-- Connect guidance lives *below* the drawing surface, in its own strip:
+             it must stay readable without ever covering nodes or stealing clicks. -->
+        <div id="connectHint" class="connect-hint hidden" role="status" aria-live="polite"></div>
+        <!-- Hover summary fallback: when the canvas has no free space for a card,
+             the same information docks below the drawing surface instead of
+             covering modules or being silently dropped. -->
+        <div id="hoverDock" class="hover-dock hidden" role="status" aria-live="polite"></div>
+        <div id="layoutWarningNotice" class="fit-notice hidden" role="status" aria-live="polite">
+          <details><summary id="layoutWarningSummary"></summary><div id="layoutWarningItems" class="layout-warning-items"></div></details>
+          <button id="layoutWarningClose" class="fit-notice-close" type="button" aria-label="Dismiss layout warnings">×</button>
+        </div>
+        <!-- Nonmodal Fit outcome.  Below the readability threshold the whole-level
+             overview is still offered, but the user is told the actual scale and
+             given one explicit action instead of a silent unreadable "success". -->
+        <div id="fitNotice" class="fit-notice hidden" role="status" aria-live="polite">
+          <span id="fitNoticeText" class="fit-notice-text"></span>
+          <div class="fit-notice-actions">
+            <button id="fitNoticeAction" class="subtle" type="button"></button>
+            <button id="fitNoticeClose" class="fit-notice-close" type="button" aria-label="Dismiss the Fit notice" title="Dismiss">×</button>
+          </div>
+        </div>
+      </section>
+
+      <aside id="inspectorPane" class="right-pane">
+        <div class="tabs" role="tablist">
+          <button class="tab active" data-tab="details" role="tab">Details</button>
+          <button class="tab" data-tab="sources" role="tab">Sources</button>
+          <button class="tab" data-tab="dsh" role="tab">DSH</button>
+          <button class="tab" data-tab="compare" role="tab">Compare</button>
+          <button class="tab" data-tab="history" role="tab">History</button>
+          <button class="tab" data-tab="review" role="tab">Review</button>
+          <!-- Narrow layouts present the inspector as a single overlay drawer.
+               This in-drawer control makes "back to the canvas" obvious without
+               relying on the topbar toggle or a keyboard shortcut. -->
+          <button id="closeInspector" class="tab-close" type="button"
+            aria-label="Hide Details and return to the canvas" title="Hide Details and return to the canvas">◀ Canvas</button>
+        </div>
+        <div id="tab-details" class="tab-panel active" role="tabpanel">
+          <div id="detail" class="detail"></div>
+        </div>
+        <div id="tab-sources" class="tab-panel" role="tabpanel">
+          <div class="pane-section">
+            <h3>Visible content</h3>
+            <div id="kinds" class="kinds"></div>
+            <div class="field-row">
+              <label for="proposalSelect">Proposal</label>
+              <select id="proposalSelect"></select>
+            </div>
+            <div class="field-row">
+              <label for="modeSelect">View mode</label>
+              <select id="modeSelect">
+                <option value="single">Single</option>
+                <option value="overlay">Overlay</option>
+                <option value="side-by-side">Side by side</option>
+              </select>
+            </div>
+            <p class="muted small">Sources control what is visible. “Editing” in the top bar is the only write target.</p>
+          </div>
+          <div class="pane-section">
+            <h3>Proposals</h3>
+            <div id="proposalList" class="proposal-list"></div>
+            <div class="button-row">
+              <button id="newIdeaButton" data-user-write="1">New user idea</button>
+              <button id="newDiscussionButton" data-user-write="1">New discussion</button>
+            </div>
+          </div>
+          <div id="candidatePanel" class="pane-section hidden">
+            <h3>Candidate review</h3>
+            <div id="candidateInfo" class="candidate-info"></div>
+            <div class="candidate-review-head">
+              <span id="candidateRecordCount" class="muted small">No records to review</span>
+              <label class="candidate-select-all"><input type="checkbox" id="candidateSelectAll" disabled> Select all</label>
+            </div>
+            <div id="candidateRecords" class="candidate-records"></div>
+            <div class="button-row">
+              <button id="confirmRecordsButton" data-user-write="1" class="subtle">Confirm checked records</button>
+              <button id="confirmButton" data-user-write="1">Confirm candidate</button>
+              <button id="rejectButton" data-user-write="1">Reject</button>
+              <button id="candidateDiffButton">Compare with confirmed</button>
+            </div>
+            <p class="muted small">Confirm candidate applies the whole change set. Confirm checked records moves only the checked objects/connections into confirmed architecture; everything else stays in the candidate diff. Rejecting leaves the confirmed architecture untouched.</p>
+          </div>
+        </div>
+        <div id="tab-dsh" class="tab-panel" role="tabpanel">
+          <div class="pane-section dsh-context">
+            <h3>DSH design task</h3>
+            <div id="dshContext" class="context-chips"></div>
+            <textarea id="aiPrompt" rows="5" placeholder="Describe an explanation, review, or structural change. AI writes go to the candidate, never directly to confirmed architecture."></textarea>
+            <div class="button-row">
+              <button id="askAi" data-user-write="1">Ask DSH</button>
+              <button id="cancelAiButton" class="subtle">Take over</button>
+            </div>
+            <p class="muted small">Uses the existing DSH session, Airtl architecture MCP tools, and the active model route. Selection, level and base revision are attached as context.</p>
+          </div>
+          <div class="pane-section">
+            <div class="pane-heading"><h3>Task activity</h3><span id="agentState" class="muted"></span></div>
+            <div id="agentLog" class="agent-log" aria-live="polite"></div>
+          </div>
+        </div>
+        <div id="tab-compare" class="tab-panel" role="tabpanel">
+          <div class="pane-section">
+            <h3>Graph comparison</h3>
+            <div class="field-row">
+              <label for="diffLeft">Left</label>
+              <select id="diffLeft"><option value="confirmed">Confirmed</option></select>
+            </div>
+            <div class="field-row">
+              <label for="diffRight">Right</label>
+              <select id="diffRight"><option value="confirmed">Confirmed</option></select>
+            </div>
+            <div class="button-row">
+              <button id="compareButton">Compare</button>
+              <button id="closeDiffButton" class="subtle">Close</button>
+            </div>
+            <p class="muted small">Layout-only changes are listed separately from semantic changes. A click in the change list locates the object or connection in both diagrams.</p>
+          </div>
+          <div id="diffArea" class="diff-area hidden">
+            <div class="diff-pane"><div id="diffLeftLabel" class="diff-label">Left</div><div id="diffLeftCanvas" class="diff-canvas"></div></div>
+            <div class="diff-pane"><div id="diffRightLabel" class="diff-label">Right</div><div id="diffRightCanvas" class="diff-canvas"></div></div>
+          </div>
+          <div id="diffSummary" class="diff-summary"></div>
+          <div id="diffList" class="diff-list"></div>
+        </div>
+        <div id="tab-history" class="tab-panel" role="tabpanel">
+          <div class="pane-section">
+            <h3>Checkpoints</h3>
+            <div class="field-row">
+              <label for="checkpointSelect">Checkpoint</label>
+              <select id="checkpointSelect"></select>
+            </div>
+            <div class="button-row">
+              <button id="diffCheckpointButton">Compare</button>
+              <button id="restoreCheckpointButton" data-user-write="1">Restore as proposal</button>
+            </div>
+            <p class="muted small">Checkpoints are created only at the AI handoff boundaries. Ordinary edits use transaction undo/redo and are not Git commits.</p>
+          </div>
+          <div class="pane-section">
+            <h3>Transaction history</h3>
+            <div id="historyInfo" class="muted"></div>
+          </div>
+        </div>
+        <div id="tab-review" class="tab-panel" role="tabpanel">
+          <div class="pane-section">
+            <div class="pane-heading"><h3>Change impact</h3><button id="refreshImpactButton" class="subtle">Refresh</button></div>
+            <p class="muted small">Recorded structural effects only. Cross-level connections are never inferred from names or layout.</p>
+            <div id="impactList" class="review-list"></div>
+          </div>
+          <div class="pane-section">
+            <div class="pane-heading"><h3>RTL conformance evidence</h3><button id="refreshComplianceButton" class="subtle">Refresh</button></div>
+            <p class="muted small">Airtl records a check you performed; it does not run a lint tool or calculate a source digest here. Pass/fail records require the exact source digest you inspected.</p>
+            <div class="field-row"><label for="checkModuleId">Module ID</label><input id="checkModuleId" placeholder="Select a module first" autocomplete="off"></div>
+            <div class="field-row"><label for="checkScope">Design view</label><select id="checkScope"><option value="confirmed">Confirmed</option><option value="working">Working</option><option value="candidate">Current candidate</option></select></div>
+            <div class="field-row"><label for="checkResult">Result</label><select id="checkResult"><option value="pass">Pass</option><option value="fail">Fail</option><option value="insufficient">Insufficient evidence</option></select></div>
+            <div class="field-row"><label for="checkDigest">Source SHA-256</label><input id="checkDigest" placeholder="Required for pass/fail" autocomplete="off"></div>
+            <div class="field-row"><label for="checkTool">Parser/tool</label><input id="checkTool" placeholder="e.g. Slang" autocomplete="off"></div>
+            <div class="field-row"><label for="checkToolVersion">Tool version</label><input id="checkToolVersion" placeholder="Version used" autocomplete="off"></div>
+            <textarea id="checkSummary" rows="2" placeholder="What did you verify? Include limitations or findings."></textarea>
+            <div class="button-row"><button id="recordComplianceButton" data-user-write="1">Record check</button></div>
+            <div id="complianceList" class="review-list"></div>
+          </div>
+          <div class="pane-section">
+            <div class="pane-heading"><h3>External file replacement</h3><button id="inspectExternalButton">Inspect</button></div>
+            <div id="externalChangeView" class="review-list muted">No inspection performed.</div>
+            <div class="button-row">
+              <button id="recoverOldButton" class="hidden" data-user-write="1">Restore this session's saved version</button>
+              <button id="loadNewButton" class="hidden" data-user-write="1">Load the replacement version</button>
+            </div>
+            <p class="muted small">Loading a replacement requires a consistent manager/frozen/diff pair. Before loading it, Airtl preserves this session's unsaved state in a recovery backup.</p>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <footer class="statusbar">
+      <span id="lockState" class="lock"></span>
+      <span id="statusText" class="grow muted">Loading architecture design…</span>
+      <span id="selectionStatus" class="muted"></span>
+      <span id="countStatus" class="muted"></span>
+    </footer>
+  </div>
+  <script nonce="{{nonce}}" src="{{x6Uri}}"></script>
+  <script nonce="{{nonce}}" src="{{canvasUri}}"></script>
+  <script nonce="{{nonce}}" src="{{scriptUri}}"></script>
+</body>
+</html>
