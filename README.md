@@ -17,7 +17,7 @@ Airtl is a VS Code extension for RTL/FPGA/FPSoC development covering **Architect
 - **Windows x64 VSIX**：[直接下载 `airtl-2.1.0-win32-x64.vsix`](https://github.com/yuairtl/Airtl/raw/refs/heads/main/airtl-2.1.0-win32-x64.vsix)
 - **Linux x64 VSIX**：[直接下载 `airtl-2.1.0-linux-x64.vsix`](https://github.com/yuairtl/Airtl/raw/refs/heads/main/airtl-2.1.0-linux-x64.vsix)
 - **Linux ARM64 VSIX**：[直接下载 `airtl-2.1.0-linux-arm64.vsix`](https://github.com/yuairtl/Airtl/raw/refs/heads/main/airtl-2.1.0-linux-arm64.vsix)
-- **可选独立 DSH 运行环境包（GitHub Releases `v2.0.1`，自 `v2.0.1` 起保持不变，哈希与 `SHA256SUMS.txt` 一致）**：[前往 Releases (`v2.0.1`) 下载](https://github.com/yuairtl/Airtl/releases/tag/v2.0.1)
+- **可选独立 DSH 运行环境包（GitHub Releases `v2.1.0`）**：[前往 Releases (`v2.1.0`) 下载](https://github.com/yuairtl/Airtl/releases/tag/v2.1.0)
   - Windows x64：`AirtlToolchainSetup.exe`（双击一键安装，免管理员权限）
   - Linux x64：`airtl-toolchain-linux-x64.run`（`chmod +x` 后运行，免 root 权限）
 - **校验文件**：[`SHA256SUMS.txt`](SHA256SUMS.txt)
@@ -48,7 +48,7 @@ Airtl 2.1.0 ships across **Windows x64**, **Linux x64**, and **Linux ARM64**, br
 ## 环境要求 / Requirements
 
 - **VS Code**：推荐 **1.126.0 或更高版本**，提供 **Windows x64**、**Linux x64** 与 **Linux ARM64** 三个平台包，安装扩展不需要 GCC/MinGW。
-- **AI 引擎（使用 AI 功能时需要）**：支持接入 **Antigravity / Codex / DSH**。如选择独立 DSH 运行环境，可从 [GitHub Releases (`v2.0.1`)](https://github.com/yuairtl/Airtl/releases/tag/v2.0.1) 下载对应平台安装程序执行一次安装即可（独立运行环境包自 `v2.0.1` 起保持不变，哈希与 `SHA256SUMS.txt` 一致，与本机 Node/DSH 隔离）。仅使用工程树、Blockview、SystemVerilog 智能感知和架构设计视图时无需配置 AI 引擎。
+- **AI 引擎（使用 AI 功能时需要）**：支持接入 **Antigravity / Codex / DSH**。如选择独立 DSH 运行环境，可从 [GitHub Releases (`v2.1.0`)](https://github.com/yuairtl/Airtl/releases/tag/v2.1.0) 下载对应平台安装程序执行一次安装即可（与本机 Node/DSH 隔离）。仅使用工程树、Blockview、SystemVerilog 智能感知和架构设计视图时无需配置 AI 引擎。
 - **Vivado（运行仿真/综合/实现/生成 Bit 时需要）**：浏览工程、架构设计、查看 Blockview、编辑代码与 AI 代码解析均不要求本机安装 Vivado。
 - **原生核心授权**：VSIX 内含编译后的原生核心二进制，不含 C/C++ 源码，按独立授权机制管理。
 
