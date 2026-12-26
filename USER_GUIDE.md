@@ -58,8 +58,9 @@ Airtl 2.1.0 supports connecting **Antigravity / Codex / DSH** (selectable via `a
 5. **Full RTL Analysis**:
    - Run Full RTL Analysis in either shared main-session mode or dedicated `[Full Analysis]` session mode; low-level primitives are skipped automatically, results are cached across reloads, and any failed module can be retried with one click from the context menu.
 
-## 6. Themes & Language
+## 6. Verilog / SystemVerilog Extensions, Themes & Language
 
+- For standard `(* airtl_* *)` clock/reset domain and CDC attributes, bus folding, FSM extraction conventions, and copy-paste rules for external AI agents (Claude Code, Codex, Cursor, Antigravity, DSH, etc.), see [Verilog/SystemVerilog Extensions & External Agent Guide](VERILOG_EXTENSIONS.md).
 - Choose from 5 built-in Airtl EDA themes in VS Code Color Themes and control workbench syncing via `airtl.ui.syncWorkbenchTheme`.
 - Switch UI language via `airtl.uiLanguage` (`auto` / `zh-cn` / `en`), and toggle SystemVerilog IntelliSense via `airtl.systemverilog.intelliSense.enabled`.
 

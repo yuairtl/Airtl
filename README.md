@@ -21,6 +21,7 @@ Airtl is a VS Code extension for RTL/FPGA/FPSoC development covering **Architect
   - Windows x64：`AirtlToolchainSetup.exe`（双击一键安装，免管理员权限）
   - Linux x64：`airtl-toolchain-linux-x64.run`（`chmod +x` 后运行，免 root 权限）
 - **校验文件**：[`SHA256SUMS.txt`](SHA256SUMS.txt)
+- **Verilog / SystemVerilog 扩展规范**：[Verilog/SystemVerilog 扩展与外部 Agent 兼容规范](VERILOG_EXTENSIONS.md) / [Verilog/SystemVerilog Extensions & External Agent Guide](VERILOG_EXTENSIONS.md)
 
 ## 当前发布 / Current release (2.1.0 · Windows x64 / Linux x64 / Linux ARM64 · 2026-12-26)
 
@@ -63,7 +64,7 @@ Airtl 2.1.0 ships across **Windows x64**, **Linux x64**, and **Linux ARM64**, br
 4. 在模块悬浮卡片中针对当前模块发起 AI 对话并一键定位主会话完整记录，或运行全工程 AI 全量分析（支持接入 Antigravity / Codex / DSH）。<br>
    Use module floating cards for module-scoped AI chat with one-click jump to the main Agent session, or run Full RTL Analysis (connects Antigravity / Codex / DSH).
 
-完整步骤见 [中文使用指南](使用指南.md) 或 [English User Guide](USER_GUIDE.md)。
+完整步骤见 [中文使用指南](使用指南.md) 或 [English User Guide](USER_GUIDE.md)；RTL 标注与外部 AI Agent 兼容规范见 [Verilog/SystemVerilog 扩展与外部 Agent 兼容规范](VERILOG_EXTENSIONS.md)（[Verilog/SystemVerilog Extensions & External Agent Guide](VERILOG_EXTENSIONS.md)）。
 
 ## 许可与版本说明 / License and version information
 
