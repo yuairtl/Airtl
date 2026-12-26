@@ -1,6 +1,0 @@
-{
-  "meta": {
-    "title": "Airtl FPGA design rules",
-    "description": "Keeps concise RTL, FPGA, and SoC engineering guidance in each DSH Agent prompt."
-  }
-}
