@@ -1,6 +1,6 @@
 # Airtl User Guide
 
-This guide explains how to install **Airtl 2.1.0**, select a project, use **Architecture Design**, **Blockview** (clock/reset domains & CDC), **module-scoped floating card AI chat**, **Full RTL Analysis**, and configure AI engines (**Antigravity / Codex / DSH**). For Chinese, see [使用指南.md](使用指南.md).
+This guide explains how to install **Airtl 2.1.1**, select a project, use **Architecture Design**, **Blockview** (clock/reset domains & CDC), **module-scoped floating card AI chat**, **Full RTL Analysis**, and configure AI engines (**Antigravity / Codex / DSH**). For Chinese, see [使用指南.md](使用指南.md).
 
 ## 1. What Airtl does
 
@@ -17,8 +17,8 @@ Vivado does not need to be installed or running to browse HDL projects, design a
 | Item | When needed | Details |
 | --- | --- | --- |
 | VS Code | Required | VS Code 1.126.0 or later is recommended. |
-| Airtl 2.1.0 Extension | Required | Available for **Windows x64** (`airtl-2.1.0-win32-x64.vsix`), **Linux x64** (`airtl-2.1.0-linux-x64.vsix`), and **Linux ARM64** (`airtl-2.1.0-linux-arm64.vsix`). GCC/MinGW is not required. |
-| AI Engine | To use AI features | Connects **Antigravity / Codex / DSH**. For the optional standalone DSH runtime, download `AirtlToolchainSetup.exe` (Windows x64) or `airtl-toolchain-linux-x64.run` (Linux x64) from [GitHub Releases (`v2.1.0`)](https://github.com/yuairtl/Airtl/releases/tag/v2.1.0) (isolated from your system Node/DSH). |
+| Airtl 2.1.1 Extension | Required | Available for **Windows x64** (`airtl-2.1.1-win32-x64.vsix`), **Linux x64** (`airtl-2.1.1-linux-x64.vsix`), and **Linux ARM64** (`airtl-2.1.1-linux-arm64.vsix`). GCC/MinGW is not required. |
+| AI Engine | To use AI features | Connects **Antigravity / Codex / DSH**. For the optional standalone DSH runtime, download `AirtlToolchainSetup.exe` (Windows x64) or `airtl-toolchain-linux-x64.run` (Linux x64) from [GitHub Releases (`v2.1.1`)](https://github.com/yuairtl/Airtl/releases/tag/v2.1.1) (isolated from your system Node/DSH). |
 | Model Provider | To use AI features | Sign in or configure your model provider in your chosen AI engine. Provider charges depend on your chosen model service. |
 | Vivado | To run simulation, synthesis, implementation, or bitstream generation | Local Vivado installation with valid device/feature licenses. |
 | Airtl Core Authorization | To use native core features | The compiled native binaries require internet access for online trial authorization and are governed by [LICENSE](LICENSE). |
@@ -26,15 +26,16 @@ Vivado does not need to be installed or running to browse HDL projects, design a
 ## 3. Install the extension
 
 1. **Option 1 (Recommended)**: Install **Airtl** (`yuairtl.airtl`) directly from the [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=yuairtl.airtl); VS Code automatically selects the matching platform package (Windows x64, Linux x64, or Linux ARM64).
-2. **Option 2 (Offline VSIX)**: Download `airtl-2.1.0-win32-x64.vsix`, `airtl-2.1.0-linux-x64.vsix`, or `airtl-2.1.0-linux-arm64.vsix` from this repository (verify with [`SHA256SUMS.txt`](SHA256SUMS.txt)), then open Extensions → `...` → **Install from VSIX...**.
+2. **Option 2 (Offline VSIX)**: Download `airtl-2.1.1-win32-x64.vsix`, `airtl-2.1.1-linux-x64.vsix`, or `airtl-2.1.1-linux-arm64.vsix` from this repository (verify with [`SHA256SUMS.txt`](SHA256SUMS.txt)), then open Extensions → `...` → **Install from VSIX...**.
 3. Reload VS Code if prompted.
 
 ## 4. Configure an AI engine (Optional)
 
-Airtl 2.1.0 supports connecting **Antigravity / Codex / DSH** (selectable via `airtl.aiEngine` or the AI panel):
+Airtl 2.1.1 supports connecting **Antigravity / Codex / DSH** (selectable via `airtl.aiEngine` or the AI panel):
 
-- **Antigravity / Codex**: Uses your local engine installation directly for the main Agent panel, module floating card chats, and Full RTL Analysis.
-- **DSH (optional standalone runtime toolchain)**: Download the installer for your platform from [GitHub Releases (`v2.1.0`)](https://github.com/yuairtl/Airtl/releases/tag/v2.1.0) and run it once (verify with [`SHA256SUMS.txt`](SHA256SUMS.txt)):
+- **Codex (native login reuse & cross-channel auto-discovery)**: Directly reuses your local Codex login and `~/.codex` configuration (ChatGPT, OS Keyring, `auth.json`, or custom providers — never modifies `~/.codex`); automatically discovers Codex CLI, official Windows Codex Desktop App (MSIX), macOS Codex.app, and VS Code `openai.chatgpt-*` bundled binaries, exposing dynamic models and reasoning efforts losslessly (prompts `codex login` if unauthenticated).
+- **Antigravity**: Uses your local Antigravity installation directly for the main Agent panel, module floating card chats, and Full RTL Analysis.
+- **DSH (optional standalone runtime toolchain)**: Download the installer for your platform from [GitHub Releases (`v2.1.1`)](https://github.com/yuairtl/Airtl/releases/tag/v2.1.1) and run it once (verify with [`SHA256SUMS.txt`](SHA256SUMS.txt)):
   - **Windows x64**: Double-click `AirtlToolchainSetup.exe` (no administrator privileges required; default path `%LOCALAPPDATA%\Airtl\toolchain`).
   - **Linux x64**: Run:
     ```bash
