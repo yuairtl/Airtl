@@ -1,11 +1,11 @@
 # Airtl User Guide
 
-This guide explains how to install **Airtl 2.1.1**, select a project, use **Architecture Design**, **Blockview** (clock/reset domains & CDC), **module-scoped floating card AI chat**, **Full RTL Analysis**, and configure AI engines (**Antigravity / Codex / DSH**). For Chinese, see [使用指南.md](使用指南.md).
+This guide explains how to install **Airtl 2.1.2**, select a project, use **Architecture Design**, **Blockview** (clock/reset domains & CDC), **module-scoped floating card AI chat**, **Full RTL Analysis**, and configure AI engines (**Antigravity / Codex / DSH**). For Chinese, see [使用指南.md](使用指南.md).
 
 ## 1. What Airtl does
 
-- **Architecture Design workbench**: Supports both forward architecture planning and **one-click reverse extraction from existing RTL projects**, multi-level subsystem drill-down with per-level viewport memory, **FSM visualization and static lint** (missing reset state, unreachable states, dead-end states), clock/reset domain planning, and AI architecture draft review.
-- **Blockview clock/reset domain & CDC visualization**: Renders instances, ports, buses, and net connectivity in a single schematic view for Verilog / SystemVerilog / VHDL projects and Vivado Block Design / IP boundaries (plain RTL does not require a `.bd` file). Use the top domain bar to color-code and filter clock/reset domains, identify multi-clock modules, and distinguish **Planned CDC** vs. **Unplanned CDC** with dashed styles.
+- **Architecture Design workbench**: Supports both forward architecture planning and **one-click reverse extraction from existing RTL projects**, multi-level subsystem drill-down with per-level viewport memory, **unified weighted left-to-right dataflow & centered control-hub auto-layout**, **FSM visualization and static lint** (missing reset state, unreachable states, dead-end states), clock/reset domain planning, and AI architecture draft review.
+- **Blockview clock/reset domain & CDC visualization**: Renders instances, ports, buses, and net connectivity in a single schematic view using **exact SCC cycle breaking and physical total-bit weighted left-right ranking** (primary dataflow and pure sinks like ILA/terminal comb blocks stay to the right of their drivers, cross-stage control hubs center naturally, and bus folding/unfolding preserves layout order) for Verilog / SystemVerilog / VHDL projects and Vivado Block Design / IP boundaries (plain RTL does not require a `.bd` file). Use the top domain bar to color-code and filter clock/reset domains, identify multi-clock modules, and distinguish **Planned CDC** vs. **Unplanned CDC** with dashed styles.
 - **Module-scoped floating card AI chat & one-click main-session locate**: Hover any module in Architecture Design or Blockview to ask questions or review strictly isolated per-module AI discussions and compact thinking summaries right inside the card. **Click any module-attributed message to jump and highlight its exact position in the main Agent session**.
 - **Full RTL Analysis & Vivado workflows**: Uses Airtl's native read-only fact tools to generate project overviews and per-module summaries with persistent caching. Supports shared main-session or dedicated `[Full Analysis]` session modes, automatically skips low-level Xilinx/AMD primitives (such as `SRLC32E` and `BUFG`), aborts immediately on quota/provider errors, and provides one-click retry for failed modules, alongside module explanation, IP port lookup, and Vivado simulation/synthesis/implementation/bitstream workflows.
 - **SystemVerilog IntelliSense & EDA themes**: Built-in `.v/.vh/.sv/.svh` syntax highlighting and project-wide IntelliSense (go-to-definition, references, hover, context-aware completion including valid `struct` members, instantiation signatures, and local rename), plus 5 built-in FPGA/IC EDA themes with workbench sync and EN/ZH UI switching.
@@ -17,8 +17,8 @@ Vivado does not need to be installed or running to browse HDL projects, design a
 | Item | When needed | Details |
 | --- | --- | --- |
 | VS Code | Required | VS Code 1.126.0 or later is recommended. |
-| Airtl 2.1.1 Extension | Required | Available for **Windows x64** (`airtl-2.1.1-win32-x64.vsix`), **Linux x64** (`airtl-2.1.1-linux-x64.vsix`), and **Linux ARM64** (`airtl-2.1.1-linux-arm64.vsix`). GCC/MinGW is not required. |
-| AI Engine | To use AI features | Connects **Antigravity / Codex / DSH**. For the optional standalone DSH runtime, download `AirtlToolchainSetup.exe` (Windows x64) or `airtl-toolchain-linux-x64.run` (Linux x64) from [GitHub Releases (`v2.1.1`)](https://github.com/yuairtl/Airtl/releases/tag/v2.1.1) (isolated from your system Node/DSH). |
+| Airtl 2.1.2 Extension | Required | Available for **Windows x64** (`airtl-2.1.2-win32-x64.vsix`), **Linux x64** (`airtl-2.1.2-linux-x64.vsix`), and **Linux ARM64** (`airtl-2.1.2-linux-arm64.vsix`). GCC/MinGW is not required. |
+| AI Engine | To use AI features | Connects **Antigravity / Codex / DSH**. For the optional standalone DSH runtime, download `AirtlToolchainSetup.exe` (Windows x64) or `airtl-toolchain-linux-x64.run` (Linux x64) from [GitHub Releases (`v2.1.2`)](https://github.com/yuairtl/Airtl/releases/tag/v2.1.2) (isolated from your system Node/DSH). |
 | Model Provider | To use AI features | Sign in or configure your model provider in your chosen AI engine. Provider charges depend on your chosen model service. |
 | Vivado | To run simulation, synthesis, implementation, or bitstream generation | Local Vivado installation with valid device/feature licenses. |
 | Airtl Core Authorization | To use native core features | The compiled native binaries require internet access for online trial authorization and are governed by [LICENSE](LICENSE). |
@@ -26,16 +26,16 @@ Vivado does not need to be installed or running to browse HDL projects, design a
 ## 3. Install the extension
 
 1. **Option 1 (Recommended)**: Install **Airtl** (`yuairtl.airtl`) directly from the [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=yuairtl.airtl); VS Code automatically selects the matching platform package (Windows x64, Linux x64, or Linux ARM64).
-2. **Option 2 (Offline VSIX)**: Download `airtl-2.1.1-win32-x64.vsix`, `airtl-2.1.1-linux-x64.vsix`, or `airtl-2.1.1-linux-arm64.vsix` from this repository (verify with [`SHA256SUMS.txt`](SHA256SUMS.txt)), then open Extensions → `...` → **Install from VSIX...**.
+2. **Option 2 (Offline VSIX)**: Download `airtl-2.1.2-win32-x64.vsix`, `airtl-2.1.2-linux-x64.vsix`, or `airtl-2.1.2-linux-arm64.vsix` from this repository (verify with [`SHA256SUMS.txt`](SHA256SUMS.txt)), then open Extensions → `...` → **Install from VSIX...**.
 3. Reload VS Code if prompted.
 
 ## 4. Configure an AI engine (Optional)
 
-Airtl 2.1.1 supports connecting **Antigravity / Codex / DSH** (selectable via `airtl.aiEngine` or the AI panel):
+Airtl 2.1.2 supports connecting **Antigravity / Codex / DSH** (selectable via `airtl.aiEngine` or the AI panel):
 
 - **Codex (native login reuse & cross-channel auto-discovery)**: Directly reuses your local Codex login and `~/.codex` configuration (ChatGPT, OS Keyring, `auth.json`, or custom providers — never modifies `~/.codex`); automatically discovers Codex CLI, official Windows Codex Desktop App (MSIX), macOS Codex.app, and VS Code `openai.chatgpt-*` bundled binaries, exposing dynamic models and reasoning efforts losslessly (prompts `codex login` if unauthenticated).
 - **Antigravity**: Uses your local Antigravity installation directly for the main Agent panel, module floating card chats, and Full RTL Analysis.
-- **DSH (optional standalone runtime toolchain)**: Download the installer for your platform from [GitHub Releases (`v2.1.1`)](https://github.com/yuairtl/Airtl/releases/tag/v2.1.1) and run it once (verify with [`SHA256SUMS.txt`](SHA256SUMS.txt)):
+- **DSH (optional standalone runtime toolchain)**: Download the installer for your platform from [GitHub Releases (`v2.1.2`)](https://github.com/yuairtl/Airtl/releases/tag/v2.1.2) and run it once (verify with [`SHA256SUMS.txt`](SHA256SUMS.txt)):
   - **Windows x64**: Double-click `AirtlToolchainSetup.exe` (no administrator privileges required; default path `%LOCALAPPDATA%\Airtl\toolchain`).
   - **Linux x64**: Run:
     ```bash
