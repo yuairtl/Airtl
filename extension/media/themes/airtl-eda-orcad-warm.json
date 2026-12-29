@@ -1,0 +1,229 @@
+{
+  "$schema": "vscode://schemas/color-theme",
+  "name": "Airtl EDA: OrCAD 暖米纸 (OrCAD Warm)",
+  "type": "light",
+  "semanticHighlighting": true,
+  "colors": {
+    "focusBorder": "#5B4331",
+    "foreground": "#2C2820",
+    "disabledForeground": "#8C8371",
+    "widget.border": "#CEC7B6",
+    "widget.shadow": "#2D241624",
+    "selection.background": "#E6DBC8",
+    "descriptionForeground": "#6B6354",
+    "errorForeground": "#A6262B",
+    "icon.foreground": "#4A4134",
+    "sash.hoverBorder": "#5B4331",
+
+    "titleBar.activeBackground": "#EFECE4",
+    "titleBar.activeForeground": "#2C2820",
+    "titleBar.inactiveBackground": "#E6E2D8",
+    "titleBar.inactiveForeground": "#6B6354",
+    "titleBar.border": "#CEC7B6",
+
+    "menubar.selectionBackground": "#DFD9C7",
+    "menubar.selectionForeground": "#4A3526",
+    "menu.background": "#FCFBF5",
+    "menu.foreground": "#2C2820",
+    "menu.border": "#CEC7B6",
+    "menu.selectionBackground": "#EFE4D4",
+    "menu.selectionForeground": "#4A3526",
+    "menu.separatorBackground": "#DFD9C7",
+
+    "activityBar.background": "#4E3A2B",
+    "activityBar.foreground": "#FAF6EB",
+    "activityBar.inactiveForeground": "#CFC3B2",
+    "activityBar.activeBorder": "#E8C67A",
+    "activityBar.activeBackground": "#5E4736",
+    "activityBar.border": "#3E2E22",
+    "activityBarBadge.background": "#1E6B45",
+    "activityBarBadge.foreground": "#FAF6EB",
+
+    "sideBar.background": "#F2EFE6",
+    "sideBar.foreground": "#2C2820",
+    "sideBar.border": "#CEC7B6",
+    "sideBarTitle.foreground": "#2C2820",
+    "sideBarSectionHeader.background": "#E6E2D8",
+    "sideBarSectionHeader.foreground": "#3B2318",
+    "sideBarSectionHeader.border": "#CEC7B6",
+
+    "list.activeSelectionBackground": "#DFEAE5",
+    "list.activeSelectionForeground": "#144933",
+    "list.inactiveSelectionBackground": "#E6E1D4",
+    "list.inactiveSelectionForeground": "#2C2820",
+    "list.hoverBackground": "#E8E4D8",
+    "list.focusOutline": "#5B4331",
+    "list.highlightForeground": "#8F422D",
+    "list.errorForeground": "#A6262B",
+    "list.warningForeground": "#9B6200",
+    "tree.indentGuidesStroke": "#CEC7B6",
+
+    "editorGroup.border": "#CEC7B6",
+    "editorGroupHeader.tabsBackground": "#EFECE4",
+    "editorGroupHeader.tabsBorder": "#CEC7B6",
+    "editorGroupHeader.noTabsBackground": "#EFECE4",
+
+    "tab.activeBackground": "#FCFBF5",
+    "tab.activeForeground": "#2C2820",
+    "tab.activeBorderTop": "#5B4331",
+    "tab.activeBorder": "#FCFBF5",
+    "tab.inactiveBackground": "#EAE6DC",
+    "tab.inactiveForeground": "#6B6354",
+    "tab.hoverBackground": "#F6F3EA",
+    "tab.border": "#CEC7B6",
+
+    "breadcrumb.background": "#FCFBF5",
+    "breadcrumb.foreground": "#6B6354",
+    "breadcrumb.focusForeground": "#2C2820",
+    "breadcrumb.activeSelectionForeground": "#8F422D",
+
+    "editor.background": "#FCFBF5",
+    "editor.foreground": "#2C2820",
+    "editor.lineHighlightBackground": "#F4F0E4",
+    "editor.lineHighlightBorder": "#E8E3D5",
+    "editorGutter.background": "#F7F4EA",
+    "editorLineNumber.foreground": "#8E8574",
+    "editorLineNumber.activeForeground": "#5B4331",
+    "editor.selectionBackground": "#E8DEC9",
+    "editor.inactiveSelectionBackground": "#E6E1D4",
+    "editor.wordHighlightBackground": "#DFEAE5AA",
+    "editor.findMatchBackground": "#F5D98E",
+    "editor.findMatchHighlightBackground": "#F8E8B8AA",
+    "editorCursor.foreground": "#5B4331",
+    "editorIndentGuide.background1": "#EDE9DC",
+    "editorIndentGuide.activeBackground1": "#C5B99B",
+    "editorBracketMatch.background": "#EFE4D4",
+    "editorBracketMatch.border": "#8F422D",
+    "editorWidget.background": "#F7F5EE",
+    "editorWidget.border": "#CEC7B6",
+    "editorHoverWidget.background": "#FCFBF5",
+    "editorHoverWidget.border": "#A0957D",
+    "editorSuggestWidget.background": "#FCFBF5",
+    "editorSuggestWidget.border": "#CEC7B6",
+    "editorSuggestWidget.selectedBackground": "#DFEAE5",
+
+    "panel.background": "#F5F2E8",
+    "panel.border": "#CEC7B6",
+    "panelTitle.activeBorder": "#5B4331",
+    "panelTitle.activeForeground": "#2C2820",
+    "panelTitle.inactiveForeground": "#6B6354",
+    "terminal.background": "#FCFBF5",
+    "terminal.foreground": "#2C2820",
+    "terminal.ansiBlue": "#1A4B8C",
+    "terminal.ansiGreen": "#1E6B45",
+    "terminal.ansiRed": "#A6262B",
+    "terminal.ansiYellow": "#8F422D",
+
+    "statusBar.background": "#4E3A2B",
+    "statusBar.foreground": "#FAF6EB",
+    "statusBar.border": "#3E2E22",
+    "statusBar.noFolderBackground": "#5E4736",
+    "statusBar.noFolderForeground": "#FAF6EB",
+    "statusBar.debuggingBackground": "#8F422D",
+    "statusBar.debuggingForeground": "#FAF6EB",
+    "statusBarItem.hoverBackground": "#684F3C",
+    "statusBarItem.remoteBackground": "#1E6B45",
+    "statusBarItem.remoteForeground": "#FAF6EB",
+
+    "button.background": "#5B4331",
+    "button.hoverBackground": "#4A3526",
+    "button.foreground": "#FAF6EB",
+    "button.secondaryBackground": "#E6E2D8",
+    "button.secondaryForeground": "#2C2820",
+    "button.secondaryHoverBackground": "#DAD4C6",
+
+    "input.background": "#FCFBF5",
+    "input.border": "#C5BCA6",
+    "input.foreground": "#2C2820",
+    "input.placeholderForeground": "#857C6B",
+    "dropdown.background": "#FCFBF5",
+    "dropdown.border": "#C5BCA6",
+    "dropdown.foreground": "#2C2820",
+
+    "badge.background": "#5B4331",
+    "badge.foreground": "#FAF6EB",
+    "progressBar.background": "#5B4331",
+    "scrollbarSlider.background": "#AEA59066",
+    "scrollbarSlider.hoverBackground": "#8C826D99",
+    "scrollbarSlider.activeBackground": "#6B6354BB",
+
+    "gitDecoration.modifiedResourceForeground": "#1A4B8C",
+    "gitDecoration.untrackedResourceForeground": "#1E6B45",
+    "gitDecoration.deletedResourceForeground": "#A6262B",
+    "gitDecoration.conflictingResourceForeground": "#8F422D"
+  },
+  "semanticTokenColors": {
+    "airtlPort": {
+      "foreground": "#1E6B45",
+      "bold": true
+    },
+    "parameter": "#1A4B8C",
+    "macro": "#8F422D",
+    "type": "#1E6B45",
+    "function": "#1A4B8C"
+  },
+  "tokenColors": [
+    {
+      "name": "Comments",
+      "scope": ["comment", "punctuation.definition.comment"],
+      "settings": { "foreground": "#756C5C", "fontStyle": "italic" }
+    },
+    {
+      "name": "Keywords & Control",
+      "scope": ["keyword", "keyword.control", "storage.modifier"],
+      "settings": { "foreground": "#1A4B8C", "fontStyle": "bold" }
+    },
+    {
+      "name": "Hardware Storage & Signal Types (SV/Verilog/VHDL)",
+      "scope": [
+        "storage.type",
+        "support.type",
+        "entity.name.type",
+        "keyword.other.verilog",
+        "storage.type.systemverilog"
+      ],
+      "settings": { "foreground": "#1E6B45", "fontStyle": "bold" }
+    },
+    {
+      "name": "Numbers, Bit-Widths & Constants",
+      "scope": ["constant.numeric", "constant.language", "constant.other.verilog"],
+      "settings": { "foreground": "#8F422D" }
+    },
+    {
+      "name": "Strings",
+      "scope": ["string", "punctuation.definition.string"],
+      "settings": { "foreground": "#216140" }
+    },
+    {
+      "name": "Preprocessor, Macros & Attributes",
+      "scope": [
+        "meta.preprocessor",
+        "entity.name.function.preprocessor",
+        "keyword.control.directive",
+        "support.constant.macro",
+        "meta.attribute"
+      ],
+      "settings": { "foreground": "#A63429" }
+    },
+    {
+      "name": "Modules, Entities & Functions",
+      "scope": [
+        "entity.name.function",
+        "entity.name.class",
+        "entity.name.module",
+        "support.function"
+      ],
+      "settings": { "foreground": "#1D4E78", "fontStyle": "bold" }
+    },
+    {
+      "name": "Parameters & Ports",
+      "scope": ["variable.parameter", "variable.other.property"],
+      "settings": { "foreground": "#7D4E1D" }
+    },
+    {
+      "name": "Markdown Headings",
+      "scope": ["markup.heading", "entity.name.section.markdown"],
+      "settings": { "foreground": "#1A4B8C", "fontStyle": "bold" }
+    }
+  ]
+}

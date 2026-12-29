@@ -1,0 +1,943 @@
+/* extension/media/eda-tokens.css
+ * Authoritative 4-Style FPGA / IC EDA Design System Semantic Tokens for Airtl.
+ *
+ * Themes (selected via <html data-eda-theme="..." data-eda-chrome="dark|light" data-eda-canvas="light|dark">):
+ *   1. eda-hybrid-studio    (DEFAULT) — Dark neutral industrial chrome + crisp white engineering canvas
+ *   2. eda-blueprint-light            — Full daylight Vivado / BlockView technical blueprint
+ *   3. eda-verdi-dark                 — Pure charcoal CAD / oscilloscope dark instrument
+ *   4. eda-schematic-warm             — Classic OrCAD / Altium warm drafting paper
+ */
+
+:root,
+:root[data-eda-theme="eda-hybrid-studio"] {
+  /* Typography & Engineering Geometry */
+  --eda-radius: 3px;
+  --eda-radius-sm: 2px;
+  --eda-mono: 'JetBrains Mono', 'Cascadia Code', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+  --eda-sans: 'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif;
+
+  /* Outer Workbench Chrome (Dark Neutral Industrial) */
+  --eda-chrome-bg: #1E2024;
+  --eda-chrome-bg-2: #181A1E;
+  --eda-chrome-surface: #25282D;
+  --eda-chrome-border: #383D45;
+  --eda-chrome-border-strong: #505762;
+  --eda-chrome-fg: #E5E8EC;
+  --eda-chrome-muted: #9AA1AC;
+  --eda-chrome-hover: #2E3238;
+  --eda-chrome-active-bg: #273645;
+  --eda-chrome-active-border: #4D8EC6;
+  --eda-chrome-active-fg: #B8DCF8;
+  --eda-btn-primary-bg: #2A689C;
+  --eda-btn-primary-fg: #FFFFFF;
+  --eda-btn-primary-border: #4385BD;
+  --eda-btn-primary-hover: #3377B0;
+
+  /* Schematic Canvas & Drafting Grid (Crisp Paper White) */
+  --eda-canvas-bg: #F9FBFD;
+  --eda-grid-minor: #E4EAF2;
+  --eda-grid-major: #D0DAE6;
+
+  /* Hardware Module Nodes (Restrained Silver-Blue Precision Canvas) */
+  --eda-node-leaf-bg: #F1F5FA;
+  --eda-node-leaf-head: #E2EBF5;
+  --eda-node-leaf-border: #4F789E;
+  --eda-node-leaf-fg: #1A2E42;
+
+  --eda-node-sub-bg: #E8EFF8;
+  --eda-node-sub-head: #244666;
+  --eda-node-sub-head-fg: #FFFFFF;
+  --eda-node-sub-border: #1E3B57;
+
+  --eda-node-bridge-bg: #E7F5EE;
+  --eda-node-bridge-head: #CEEBD9;
+  --eda-node-bridge-border: #298253;
+  --eda-node-bridge-fg: #144B2F;
+
+  --eda-node-pin-bg: #EDF3F8;
+  --eda-node-pin-border: #4E7496;
+  --eda-node-pin-fg: #1E3A54;
+
+  --eda-node-const-bg: #F3F6FA;
+  --eda-node-const-head: #E6EDF5;
+  --eda-node-const-border: #7E92A8;
+  --eda-node-const-fg: #3A4D60;
+
+  --eda-node-note-bg: #FFFFFF;
+  --eda-node-note-border: #94A3B8;
+  --eda-node-note-fg: #334155;
+
+  --eda-node-sel-ring: #0F62FE;
+
+  /* Ports & Pins */
+  --eda-port-bg: #FFFFFF;
+  --eda-port-border: #A2BDD8;
+  --eda-port-fg: #1D3C58;
+  --eda-port-tag: #27669C;
+
+  /* Physical Interconnect Wires */
+  --eda-wire-bus: #1A4A75;
+  --eda-wire-ctrl: #2C6B8A;
+  --eda-wire-sig: #4A5E72;
+  --eda-wire-accent-a: #0C766B;
+  --eda-wire-accent-b: #BA6600;
+  --eda-wire-err: #C92434;
+  --eda-wire-lbl-bg: #FFFFFF;
+  --eda-wire-lbl-border: #C5D1DE;
+  --eda-wire-lbl-fg: #1F354A;
+
+  /* Domain Semantic Palette (Dark Chrome Chips vs Light Canvas Badges) */
+  --eda-domain-1: #29A383;
+  --eda-domain-1-bg: #192F2A;
+  --eda-domain-2: #58A6E0;
+  --eda-domain-2-bg: #1B2C3B;
+  --eda-domain-3: #E0A43B;
+  --eda-domain-3-bg: #302819;
+  --eda-domain-4: #818CF8;
+  --eda-domain-4-bg: #1E1B4B;
+
+  --eda-canvas-domain-1: #0C766B;
+  --eda-canvas-domain-1-bg: #E3F5F2;
+  --eda-canvas-domain-2: #1A4A75;
+  --eda-canvas-domain-2-bg: #E4EFFA;
+  --eda-canvas-domain-3: #9A5B00;
+  --eda-canvas-domain-3-bg: #FEF3DC;
+  --eda-canvas-domain-4: #3B4CCA;
+  --eda-canvas-domain-4-bg: #EAEDFC;
+
+  /* Floating Card & Inspector Surfaces (Matches Canvas Polarity) */
+  --eda-card-bg: #FFFFFF;
+  --eda-card-head-bg: #EEF2F7;
+  --eda-card-border: #6F859D;
+  --eda-card-shadow: 0 10px 28px rgba(15, 25, 38, 0.22);
+  --eda-card-fg: #192A3A;
+  --eda-card-muted: #50657A;
+
+  --eda-chip-bg: #F1F5F9;
+  --eda-chip-border: #C4D1DF;
+  --eda-chip-fg: #1E3A54;
+
+  /* Verification & Health Status (Canvas / Card Polarity) */
+  --eda-ok: #1F7B4B;
+  --eda-ok-bg: #E6F5EE;
+  --eda-ok-border: #76C098;
+  --eda-ok-fg: #1A6B42;
+
+  --eda-warn: #BD7503;
+  --eda-warn-bg: #FFF6DF;
+  --eda-warn-border: #E0B25B;
+  --eda-warn-fg: #7A4B00;
+
+  --eda-err: #C82333;
+  --eda-err-bg: #FDECEC;
+  --eda-err-border: #DE8A91;
+  --eda-err-fg: #B4232E;
+
+  /* Outer Chrome Status Pills (Matches Dark Chrome Polarity) */
+  --eda-chrome-ok-bg: #132B1F;
+  --eda-chrome-ok-border: #2A8A54;
+  --eda-chrome-ok-fg: #5BE395;
+
+  --eda-chrome-warn-bg: #2A2110;
+  --eda-chrome-warn-border: #9E7324;
+  --eda-chrome-warn-fg: #FBE09B;
+
+  --eda-chrome-err-bg: #2B1517;
+  --eda-chrome-err-border: #A83B3B;
+  --eda-chrome-err-fg: #F88080;
+
+  /* BlockView Selection Accent */
+  --eda-block-sel: #1F7B4B;
+
+  /* Leaf / Coordinator FSM Vector Diagram */
+  --eda-fsm-bg: #FAFCFE;
+  --eda-fsm-border: #CBD6E2;
+  --eda-fsm-init-bg: #E7F5EE;
+  --eda-fsm-init-stroke: #1F7B4B;
+  --eda-fsm-init-fg: #124C2D;
+  --eda-fsm-idle-bg: #E7F5EE;
+  --eda-fsm-idle-stroke: #1F7B4B;
+  --eda-fsm-idle-fg: #124C2D;
+  --eda-fsm-norm-bg: #EBF3FC;
+  --eda-fsm-norm-stroke: #2A6AA0;
+  --eda-fsm-norm-fg: #163B5B;
+  --eda-fsm-wait-bg: #FFF6DF;
+  --eda-fsm-wait-stroke: #BD7503;
+  --eda-fsm-wait-fg: #704400;
+  --eda-fsm-err-bg: #FDECEC;
+  --eda-fsm-err-stroke: #C82333;
+  --eda-fsm-err-fg: #821621;
+  --eda-fsm-final-bg: #EEF2F7;
+  --eda-fsm-final-stroke: #486077;
+  --eda-fsm-final-fg: #1D344A;
+  --eda-fsm-edge: #486077;
+  --eda-fsm-edge-err: #C82333;
+  --eda-fsm-pill-bg: #FFFFFF;
+  --eda-fsm-pill-stroke: #CBD6E2;
+  --eda-fsm-pill-fg: #1D344A;
+  --eda-fsm-hud-bg: #EEF2F7;
+
+  /* Embedded Engineering Assistant Box (Hover Card Slot B) */
+  --eda-ai-bg: #F5F7FA;
+  --eda-ai-border: #BCC9D8;
+  --eda-ai-accent: #266499;
+  --eda-ai-accent-soft: #E2EDF8;
+  --eda-ai-input-bg: #FFFFFF;
+  --eda-ai-msg-bg: #FFFFFF;
+  --eda-ai-msg-user: #E4EFFA;
+
+  /* Standalone Agent Side Panel (Used when data-agent-theme-mode="follow-eda") */
+  --eda-agent-bg: #1B1D21;
+  --eda-agent-card: #23262B;
+  --eda-agent-border: #363B43;
+  --eda-agent-fg: #E5E8EC;
+  --eda-agent-muted: #9AA1AC;
+  --eda-agent-input-bg: #141619;
+  --eda-agent-user-bg: #1D2E3E;
+  --eda-agent-chip-bg: #273645;
+  --eda-agent-chip-fg: #9BD0F5;
+}
+
+:root[data-eda-theme="eda-blueprint-light"] {
+  --eda-radius: 3px;
+  --eda-radius-sm: 2px;
+
+  /* Outer Workbench Chrome (Cool Engineering Light Gray) */
+  --eda-chrome-bg: #EFF3F8;
+  --eda-chrome-bg-2: #E5ECF4;
+  --eda-chrome-surface: #F7F9FC;
+  --eda-chrome-border: #C5D2E0;
+  --eda-chrome-border-strong: #9BB0C6;
+  --eda-chrome-fg: #1A2B3C;
+  --eda-chrome-muted: #52697F;
+  --eda-chrome-hover: #DCE7F3;
+  --eda-chrome-active-bg: #D2E4F6;
+  --eda-chrome-active-border: #2C6EA5;
+  --eda-chrome-active-fg: #16426B;
+  --eda-btn-primary-bg: #245F94;
+  --eda-btn-primary-fg: #FFFFFF;
+  --eda-btn-primary-border: #1B4B76;
+  --eda-btn-primary-hover: #1D507E;
+
+  /* Pure White Technical Blueprint Canvas */
+  --eda-canvas-bg: #FFFFFF;
+  --eda-grid-minor: #E4ECF4;
+  --eda-grid-major: #CEDCEB;
+
+  /* Hardware Module Nodes (High-Sharpness Prussian Engineering Blueprint) */
+  --eda-node-leaf-bg: #EAF3FB;
+  --eda-node-leaf-head: #D6E8F8;
+  --eda-node-leaf-border: #3574AD;
+  --eda-node-leaf-fg: #15304A;
+
+  --eda-node-sub-bg: #DFECF8;
+  --eda-node-sub-head: #1B4E7E;
+  --eda-node-sub-head-fg: #FFFFFF;
+  --eda-node-sub-border: #153F68;
+
+  --eda-node-bridge-bg: #E6F5EE;
+  --eda-node-bridge-head: #CBEAD9;
+  --eda-node-bridge-border: #2E8B57;
+  --eda-node-bridge-fg: #164E31;
+
+  --eda-node-pin-bg: #EAF2FA;
+  --eda-node-pin-border: #426D96;
+  --eda-node-pin-fg: #183652;
+
+  --eda-node-const-bg: #F3F6FA;
+  --eda-node-const-head: #E5ECF5;
+  --eda-node-const-border: #7A8FA6;
+  --eda-node-const-fg: #364B61;
+
+  --eda-node-note-bg: #F8FAFC;
+  --eda-node-note-border: #94A3B8;
+  --eda-node-note-fg: #334155;
+
+  --eda-node-sel-ring: #0F62FE;
+
+  /* Ports & Pins */
+  --eda-port-bg: #FFFFFF;
+  --eda-port-border: #9BBAD6;
+  --eda-port-fg: #21405C;
+  --eda-port-tag: #2C6EA5;
+
+  /* Physical Interconnect Wires */
+  --eda-wire-bus: #1E4E79;
+  --eda-wire-ctrl: #2F6F8F;
+  --eda-wire-sig: #4A6075;
+  --eda-wire-accent-a: #0D7A6F;
+  --eda-wire-accent-b: #C26D00;
+  --eda-wire-err: #C82333;
+  --eda-wire-lbl-bg: #FFFFFF;
+  --eda-wire-lbl-border: #C5D2E0;
+  --eda-wire-lbl-fg: #243B53;
+
+  /* Domain Semantic Palette */
+  --eda-domain-1: #0D7A6F;
+  --eda-domain-1-bg: #E3F5F2;
+  --eda-domain-2: #1E4E79;
+  --eda-domain-2-bg: #E4EFFA;
+  --eda-domain-3: #9A5B00;
+  --eda-domain-3-bg: #FEF3DC;
+  --eda-domain-4: #3B4CCA;
+  --eda-domain-4-bg: #EAEDFC;
+
+  --eda-canvas-domain-1: #0D7A6F;
+  --eda-canvas-domain-1-bg: #E3F5F2;
+  --eda-canvas-domain-2: #1E4E79;
+  --eda-canvas-domain-2-bg: #E4EFFA;
+  --eda-canvas-domain-3: #9A5B00;
+  --eda-canvas-domain-3-bg: #FEF3DC;
+  --eda-canvas-domain-4: #3B4CCA;
+  --eda-canvas-domain-4-bg: #EAEDFC;
+
+  /* Floating Card & Inspector Surfaces */
+  --eda-card-bg: #FFFFFF;
+  --eda-card-head-bg: #F1F5F9;
+  --eda-card-border: #8AA4BF;
+  --eda-card-shadow: 0 8px 24px rgba(15, 35, 58, 0.16);
+  --eda-card-fg: #1A2B3C;
+  --eda-card-muted: #52697F;
+
+  --eda-chip-bg: #F1F5F9;
+  --eda-chip-border: #C5D2E0;
+  --eda-chip-fg: #1E3A56;
+
+  /* Verification & Health Status */
+  --eda-ok: #207D4C;
+  --eda-ok-bg: #E6F5EE;
+  --eda-ok-border: #7BC49D;
+  --eda-ok-fg: #1B6B42;
+
+  --eda-warn: #C27803;
+  --eda-warn-bg: #FFF6E0;
+  --eda-warn-border: #E0B55E;
+  --eda-warn-fg: #734600;
+
+  --eda-err: #C82333;
+  --eda-err-bg: #FDECEC;
+  --eda-err-border: #DF8B92;
+  --eda-err-fg: #B4232E;
+
+  /* Outer Chrome Status Pills (Light Chrome Polarity) */
+  --eda-chrome-ok-bg: #E6F5EE;
+  --eda-chrome-ok-border: #7BC49D;
+  --eda-chrome-ok-fg: #1B6B42;
+
+  --eda-chrome-warn-bg: #FFF6E0;
+  --eda-chrome-warn-border: #E0B55E;
+  --eda-chrome-warn-fg: #734600;
+
+  --eda-chrome-err-bg: #FDECEC;
+  --eda-chrome-err-border: #DF8B92;
+  --eda-chrome-err-fg: #B4232E;
+
+  /* BlockView Selection Accent */
+  --eda-block-sel: #1F7B4B;
+
+  /* FSM Vector Diagram */
+  --eda-fsm-bg: #FAFBFD;
+  --eda-fsm-border: #CBD7E4;
+  --eda-fsm-init-bg: #E6F5EE;
+  --eda-fsm-init-stroke: #207D4C;
+  --eda-fsm-init-fg: #124E2F;
+  --eda-fsm-idle-bg: #E6F5EE;
+  --eda-fsm-idle-stroke: #207D4C;
+  --eda-fsm-idle-fg: #124E2F;
+  --eda-fsm-norm-bg: #EAF3FB;
+  --eda-fsm-norm-stroke: #2C6EA5;
+  --eda-fsm-norm-fg: #173D5E;
+  --eda-fsm-wait-bg: #FFF6E0;
+  --eda-fsm-wait-stroke: #C27803;
+  --eda-fsm-wait-fg: #734600;
+  --eda-fsm-err-bg: #FDECEC;
+  --eda-fsm-err-stroke: #C82333;
+  --eda-fsm-err-fg: #841722;
+  --eda-fsm-final-bg: #EFF3F8;
+  --eda-fsm-final-stroke: #4A627A;
+  --eda-fsm-final-fg: #1F364D;
+  --eda-fsm-edge: #4A627A;
+  --eda-fsm-edge-err: #C82333;
+  --eda-fsm-pill-bg: #FFFFFF;
+  --eda-fsm-pill-stroke: #CBD7E4;
+  --eda-fsm-pill-fg: #1F364D;
+  --eda-fsm-hud-bg: #EFF3F8;
+
+  /* Embedded Engineering Assistant Box */
+  --eda-ai-bg: #F6F8FB;
+  --eda-ai-border: #B8C7D9;
+  --eda-ai-accent: #2C6EA5;
+  --eda-ai-accent-soft: #E3EEF9;
+  --eda-ai-input-bg: #FFFFFF;
+  --eda-ai-msg-bg: #FFFFFF;
+  --eda-ai-msg-user: #E4EFFA;
+
+  /* Standalone Agent Side Panel */
+  --eda-agent-bg: #F4F7FA;
+  --eda-agent-card: #FFFFFF;
+  --eda-agent-border: #C5D2E0;
+  --eda-agent-fg: #1A2B3C;
+  --eda-agent-muted: #52697F;
+  --eda-agent-input-bg: #FFFFFF;
+  --eda-agent-user-bg: #E4EFFA;
+  --eda-agent-chip-bg: #E3EEF9;
+  --eda-agent-chip-fg: #2C6EA5;
+}
+
+:root[data-eda-theme="eda-verdi-dark"] {
+  --eda-radius: 2px;
+  --eda-radius-sm: 2px;
+
+  /* Outer Workbench Chrome (Pure Neutral Graphite Charcoal) */
+  --eda-chrome-bg: #181A1D;
+  --eda-chrome-bg-2: #131518;
+  --eda-chrome-surface: #1F2227;
+  --eda-chrome-border: #333840;
+  --eda-chrome-border-strong: #4A525E;
+  --eda-chrome-fg: #E6EAEF;
+  --eda-chrome-muted: #8F99A6;
+  --eda-chrome-hover: #272B31;
+  --eda-chrome-active-bg: #1D2C34;
+  --eda-chrome-active-border: #48B5D6;
+  --eda-chrome-active-fg: #8BE0FA;
+  --eda-btn-primary-bg: #2B7A96;
+  --eda-btn-primary-fg: #F5FAFC;
+  --eda-btn-primary-border: #48B5D6;
+  --eda-btn-primary-hover: #358EAD;
+
+  /* Pure Charcoal CAD Canvas */
+  --eda-canvas-bg: #0B0D0F;
+  --eda-grid-minor: #16191D;
+  --eda-grid-major: #21262C;
+
+  /* Hardware Module Nodes (High-Contrast Instrument Cyan/Charcoal; Gold Reserved for Warnings) */
+  --eda-node-leaf-bg: #11161A;
+  --eda-node-leaf-head: #172128;
+  --eda-node-leaf-border: #3A7F99;
+  --eda-node-leaf-fg: #E2EEF4;
+
+  --eda-node-sub-bg: #101A22;
+  --eda-node-sub-head: #1C3E52;
+  --eda-node-sub-head-fg: #E6F7FF;
+  --eda-node-sub-border: #48B5D6;
+
+  --eda-node-bridge-bg: #0D1913;
+  --eda-node-bridge-head: #13291E;
+  --eda-node-bridge-border: #2ECC71;
+  --eda-node-bridge-fg: #C7F5DA;
+
+  --eda-node-pin-bg: #131D22;
+  --eda-node-pin-border: #5BA8BF;
+  --eda-node-pin-fg: #BEE7F4;
+
+  --eda-node-const-bg: #15191E;
+  --eda-node-const-head: #1E242B;
+  --eda-node-const-border: #64748B;
+  --eda-node-const-fg: #BAC6D4;
+
+  --eda-node-note-bg: #141619;
+  --eda-node-note-border: #4C535E;
+  --eda-node-note-fg: #CBD5E1;
+
+  --eda-node-sel-ring: #FACC15;
+
+  /* Ports & Pins */
+  --eda-port-bg: #0D1013;
+  --eda-port-border: #323A44;
+  --eda-port-fg: #D2DCE6;
+  --eda-port-tag: #48B5D6;
+
+  /* Physical Interconnect Wires (Oscilloscope Trace Palette) */
+  --eda-wire-bus: #3CC3EB;
+  --eda-wire-ctrl: #E5A93C;
+  --eda-wire-sig: #9AA6B2;
+  --eda-wire-accent-a: #2ECC71;
+  --eda-wire-accent-b: #F59E0B;
+  --eda-wire-err: #F05252;
+  --eda-wire-lbl-bg: #121518;
+  --eda-wire-lbl-border: #363D46;
+  --eda-wire-lbl-fg: #DCE4EC;
+
+  /* Domain Semantic Palette */
+  --eda-domain-1: #2ECC71;
+  --eda-domain-1-bg: #0F2418;
+  --eda-domain-2: #3CC3EB;
+  --eda-domain-2-bg: #0F232B;
+  --eda-domain-3: #E5A93C;
+  --eda-domain-3-bg: #261E0F;
+  --eda-domain-4: #818CF8;
+  --eda-domain-4-bg: #1E1B4B;
+
+  --eda-canvas-domain-1: #2ECC71;
+  --eda-canvas-domain-1-bg: #0F2418;
+  --eda-canvas-domain-2: #3CC3EB;
+  --eda-canvas-domain-2-bg: #0F232B;
+  --eda-canvas-domain-3: #E5A93C;
+  --eda-canvas-domain-3-bg: #261E0F;
+  --eda-canvas-domain-4: #818CF8;
+  --eda-canvas-domain-4-bg: #1E1B4B;
+
+  /* Floating Card & Inspector Surfaces */
+  --eda-card-bg: #15181C;
+  --eda-card-head-bg: #1C2025;
+  --eda-card-border: #4E5866;
+  --eda-card-shadow: 0 10px 28px rgba(0, 0, 0, 0.72);
+  --eda-card-fg: #E8ECF1;
+  --eda-card-muted: #939DA8;
+
+  --eda-chip-bg: #1D2228;
+  --eda-chip-border: #3A424D;
+  --eda-chip-fg: #D8E1EA;
+
+  /* Verification & Health Status */
+  --eda-ok: #2ECC71;
+  --eda-ok-bg: #10241A;
+  --eda-ok-border: #2A8A54;
+  --eda-ok-fg: #5BE395;
+
+  --eda-warn: #E5A93C;
+  --eda-warn-bg: #251D0D;
+  --eda-warn-border: #9E7324;
+  --eda-warn-fg: #FBE09B;
+
+  --eda-err: #F05252;
+  --eda-err-bg: #291416;
+  --eda-err-border: #A83B3B;
+  --eda-err-fg: #F88080;
+
+  /* Outer Chrome Status Pills (Dark Chrome Polarity) */
+  --eda-chrome-ok-bg: #132B1F;
+  --eda-chrome-ok-border: #2A8A54;
+  --eda-chrome-ok-fg: #5BE395;
+
+  --eda-chrome-warn-bg: #251D0D;
+  --eda-chrome-warn-border: #9E7324;
+  --eda-chrome-warn-fg: #FBE09B;
+
+  --eda-chrome-err-bg: #291416;
+  --eda-chrome-err-border: #A83B3B;
+  --eda-chrome-err-fg: #F88080;
+
+  /* BlockView Selection Accent */
+  --eda-block-sel: #2ECC71;
+
+  /* FSM Vector Diagram */
+  --eda-fsm-bg: #090B0D;
+  --eda-fsm-border: #2E353E;
+  --eda-fsm-init-bg: #0D2318;
+  --eda-fsm-init-stroke: #2ECC71;
+  --eda-fsm-init-fg: #8FF5B8;
+  --eda-fsm-idle-bg: #0D2318;
+  --eda-fsm-idle-stroke: #2ECC71;
+  --eda-fsm-idle-fg: #8FF5B8;
+  --eda-fsm-norm-bg: #0F212A;
+  --eda-fsm-norm-stroke: #48B5D6;
+  --eda-fsm-norm-fg: #AEEBFF;
+  --eda-fsm-wait-bg: #251D0D;
+  --eda-fsm-wait-stroke: #E5A93C;
+  --eda-fsm-wait-fg: #FBE09B;
+  --eda-fsm-err-bg: #2A1214;
+  --eda-fsm-err-stroke: #F05252;
+  --eda-fsm-err-fg: #FCA5A5;
+  --eda-fsm-final-bg: #181C21;
+  --eda-fsm-final-stroke: #8F99A6;
+  --eda-fsm-final-fg: #DCE4EC;
+  --eda-fsm-edge: #9AA6B2;
+  --eda-fsm-edge-err: #F05252;
+  --eda-fsm-pill-bg: #121519;
+  --eda-fsm-pill-stroke: #39414C;
+  --eda-fsm-pill-fg: #E6EDF4;
+  --eda-fsm-hud-bg: #1A1E24;
+
+  /* Embedded Engineering Assistant Box */
+  --eda-ai-bg: #121518;
+  --eda-ai-border: #353C46;
+  --eda-ai-accent: #48B5D6;
+  --eda-ai-accent-soft: #162932;
+  --eda-ai-input-bg: #0D1013;
+  --eda-ai-msg-bg: #181C21;
+  --eda-ai-msg-user: #172730;
+
+  /* Standalone Agent Side Panel */
+  --eda-agent-bg: #14171A;
+  --eda-agent-card: #1B1F24;
+  --eda-agent-border: #363B43;
+  --eda-agent-fg: #E5E8EC;
+  --eda-agent-muted: #9AA1AC;
+  --eda-agent-input-bg: #141619;
+  --eda-agent-user-bg: #15252D;
+  --eda-agent-chip-bg: #1B303A;
+  --eda-agent-chip-fg: #8BE0FA;
+}
+
+:root[data-eda-theme="eda-schematic-warm"] {
+  --eda-radius: 2px;
+  --eda-radius-sm: 2px;
+
+  /* Outer Workbench Chrome (Warm Drafting Paper + Deep Walnut + Forest Sage) */
+  --eda-chrome-bg: #EFECE4;
+  --eda-chrome-bg-2: #E6E2D8;
+  --eda-chrome-surface: #F7F5EE;
+  --eda-chrome-border: #CEC7B6;
+  --eda-chrome-border-strong: #AEA590;
+  --eda-chrome-fg: #2C2820;
+  --eda-chrome-muted: #6B6354;
+  --eda-chrome-hover: #E2DDD0;
+  --eda-chrome-active-bg: #DFEAE5;
+  --eda-chrome-active-border: #1F6B4B;
+  --eda-chrome-active-fg: #144933;
+  --eda-btn-primary-bg: #5B4331;
+  --eda-btn-primary-fg: #FAF6EB;
+  --eda-btn-primary-border: #473324;
+  --eda-btn-primary-hover: #4A3526;
+
+  /* Classic OrCAD / Altium Cream Paper Canvas */
+  --eda-canvas-bg: #FCFBF5;
+  --eda-grid-minor: #EDE9DC;
+  --eda-grid-major: #DFD9C7;
+
+  /* Hardware Module Nodes (Cohesive Warm Ink / Parchment Palette — Zero Cold Blue) */
+  --eda-node-leaf-bg: #F8F2DC;
+  --eda-node-leaf-head: #EFE5C2;
+  --eda-node-leaf-border: #8F422D;
+  --eda-node-leaf-fg: #3B2318;
+
+  --eda-node-sub-bg: #F3ECDA;
+  --eda-node-sub-head: #5B4331;
+  --eda-node-sub-head-fg: #FAF6EB;
+  --eda-node-sub-border: #4A3526;
+
+  --eda-node-bridge-bg: #E7F2EB;
+  --eda-node-bridge-head: #D2E7DA;
+  --eda-node-bridge-border: #1E6B45;
+  --eda-node-bridge-fg: #13472D;
+
+  --eda-node-pin-bg: #F7ECE4;
+  --eda-node-pin-border: #8F4A32;
+  --eda-node-pin-fg: #5C2C1B;
+
+  --eda-node-const-bg: #F3EFE4;
+  --eda-node-const-head: #E8E2D2;
+  --eda-node-const-border: #918673;
+  --eda-node-const-fg: #4D4538;
+
+  --eda-node-note-bg: #F7F4EA;
+  --eda-node-note-border: #B0A792;
+  --eda-node-note-fg: #4A4336;
+
+  --eda-node-sel-ring: #8F422D;
+
+  /* Ports & Pins */
+  --eda-port-bg: #FCFBF5;
+  --eda-port-border: #C5B99B;
+  --eda-port-fg: #3E2F20;
+  --eda-port-tag: #8F422D;
+
+  /* Physical Interconnect Wires (Unified Neutral Default; Color Reserved for Domains) */
+  --eda-wire-bus: #5B4331;
+  --eda-wire-ctrl: #7D4E1D;
+  --eda-wire-sig: #5C564C;
+  --eda-wire-accent-a: #0E6B6B;
+  --eda-wire-accent-b: #B34A12;
+  --eda-wire-err: #B82025;
+  --eda-wire-lbl-bg: #FCFBF5;
+  --eda-wire-lbl-border: #CFC7B2;
+  --eda-wire-lbl-fg: #2F2A22;
+
+  /* Domain Semantic Palette */
+  --eda-domain-1: #1E6B45;
+  --eda-domain-1-bg: #E5F2EA;
+  --eda-domain-2: #1A4B8C;
+  --eda-domain-2-bg: #E5EEF7;
+  --eda-domain-3: #9B6200;
+  --eda-domain-3-bg: #F8F0D4;
+  --eda-domain-4: #3B4CCA;
+  --eda-domain-4-bg: #EAEDFC;
+
+  --eda-canvas-domain-1: #1E6B45;
+  --eda-canvas-domain-1-bg: #E5F2EA;
+  --eda-canvas-domain-2: #1A4B8C;
+  --eda-canvas-domain-2-bg: #E5EEF7;
+  --eda-canvas-domain-3: #9B6200;
+  --eda-canvas-domain-3-bg: #F8F0D4;
+  --eda-canvas-domain-4: #3B4CCA;
+  --eda-canvas-domain-4-bg: #EAEDFC;
+
+  /* Floating Card & Inspector Surfaces */
+  --eda-card-bg: #FCFBF5;
+  --eda-card-head-bg: #F0ECE0;
+  --eda-card-border: #A0957D;
+  --eda-card-shadow: 0 8px 22px rgba(45, 36, 22, 0.16);
+  --eda-card-fg: #2C2820;
+  --eda-card-muted: #6B6354;
+
+  --eda-chip-bg: #F3EFE3;
+  --eda-chip-border: #CFC7B2;
+  --eda-chip-fg: #3A3125;
+
+  /* Verification & Health Status */
+  --eda-ok: #1E6B45;
+  --eda-ok-bg: #E7F2EB;
+  --eda-ok-border: #7DB596;
+  --eda-ok-fg: #185938;
+
+  --eda-warn: #9B6200;
+  --eda-warn-bg: #F8F0D4;
+  --eda-warn-border: #CFA959;
+  --eda-warn-fg: #5E3B00;
+
+  --eda-err: #A6262B;
+  --eda-err-bg: #FBEAEA;
+  --eda-err-border: #D48A8A;
+  --eda-err-fg: #9E1F24;
+
+  /* Outer Chrome Status Pills (Warm Light Chrome Polarity) */
+  --eda-chrome-ok-bg: #E7F2EB;
+  --eda-chrome-ok-border: #7DB596;
+  --eda-chrome-ok-fg: #185938;
+
+  --eda-chrome-warn-bg: #F8F0D4;
+  --eda-chrome-warn-border: #CFA959;
+  --eda-chrome-warn-fg: #5E3B00;
+
+  --eda-chrome-err-bg: #FBEAEA;
+  --eda-chrome-err-border: #D48A8A;
+  --eda-chrome-err-fg: #9E1F24;
+
+  /* BlockView Selection Accent */
+  --eda-block-sel: #1E6B45;
+
+  /* FSM Vector Diagram */
+  --eda-fsm-bg: #F9F7EE;
+  --eda-fsm-border: #CFC7B2;
+  --eda-fsm-init-bg: #E7F2EB;
+  --eda-fsm-init-stroke: #1E6B45;
+  --eda-fsm-init-fg: #12422A;
+  --eda-fsm-idle-bg: #E7F2EB;
+  --eda-fsm-idle-stroke: #1E6B45;
+  --eda-fsm-idle-fg: #12422A;
+  --eda-fsm-norm-bg: #F4ECD8;
+  --eda-fsm-norm-stroke: #7A5438;
+  --eda-fsm-norm-fg: #3E2818;
+  --eda-fsm-wait-bg: #F8F0D4;
+  --eda-fsm-wait-stroke: #9B6200;
+  --eda-fsm-wait-fg: #5E3B00;
+  --eda-fsm-err-bg: #FBEAEA;
+  --eda-fsm-err-stroke: #A6262B;
+  --eda-fsm-err-fg: #6E161A;
+  --eda-fsm-final-bg: #EFECE2;
+  --eda-fsm-final-stroke: #6B6354;
+  --eda-fsm-final-fg: #2D271E;
+  --eda-fsm-edge: #4A4336;
+  --eda-fsm-edge-err: #A6262B;
+  --eda-fsm-pill-bg: #FCFBF5;
+  --eda-fsm-pill-stroke: #CFC7B2;
+  --eda-fsm-pill-fg: #2D271E;
+  --eda-fsm-hud-bg: #EFECE2;
+
+  /* Embedded Engineering Assistant Box */
+  --eda-ai-bg: #F5F2E8;
+  --eda-ai-border: #C5BCA6;
+  --eda-ai-accent: #6E472F;
+  --eda-ai-accent-soft: #EFE4D4;
+  --eda-ai-input-bg: #FCFBF5;
+  --eda-ai-msg-bg: #FCFBF5;
+  --eda-ai-msg-user: #F1E8D8;
+
+  /* Standalone Agent Side Panel */
+  --eda-agent-bg: #F4F1E8;
+  --eda-agent-card: #FCFBF5;
+  --eda-agent-border: #CEC7B6;
+  --eda-agent-fg: #2C2820;
+  --eda-agent-muted: #6B6354;
+  --eda-agent-input-bg: #FCFBF5;
+  --eda-agent-user-bg: #F1E8D8;
+  --eda-agent-chip-bg: #EFE4D4;
+  --eda-agent-chip-fg: #5B4331;
+}
+
+:root[data-eda-theme="eda-vivado-classic"] {
+  --eda-radius: 2px;
+  --eda-radius-sm: 2px;
+
+  /* Outer Workbench Chrome (All-Light Classic Vivado / BlockView) */
+  --eda-chrome-bg: #F2F5F8;
+  --eda-chrome-bg-2: #E8EEF5;
+  --eda-chrome-surface: #FFFFFF;
+  --eda-chrome-border: #D0DCE8;
+  --eda-chrome-border-strong: #B5C7D9;
+  --eda-chrome-fg: #243A4D;
+  --eda-chrome-muted: #6B7F92;
+  --eda-chrome-hover: #DCEAF7;
+  --eda-chrome-active-bg: #DCEAF7;
+  --eda-chrome-active-border: #2C6EA5;
+  --eda-chrome-active-fg: #1F3B57;
+  --eda-btn-primary-bg: #2C6EA5;
+  --eda-btn-primary-fg: #FFFFFF;
+  --eda-btn-primary-border: #245B89;
+  --eda-btn-primary-hover: #245B89;
+
+  /* Classic Vivado Pure White Canvas + Whisper Grid */
+  --eda-canvas-bg: #FFFFFF;
+  --eda-grid-minor: #F2F5F9;
+  --eda-grid-major: #E2EAF2;
+
+  /* Hardware Module Nodes (Exact Original BlockView Vivado Palette) */
+  --eda-node-leaf-bg: #E8F2FB;
+  --eda-node-leaf-head: #D6E7F8;
+  --eda-node-leaf-border: #4A90C4;
+  --eda-node-leaf-fg: #1F3B57;
+
+  --eda-node-sub-bg: #DCEBFA;
+  --eda-node-sub-head: #2C6EA5;
+  --eda-node-sub-head-fg: #FFFFFF;
+  --eda-node-sub-border: #245B89;
+
+  --eda-node-bridge-bg: #E6F4EA;
+  --eda-node-bridge-head: #CCE9D6;
+  --eda-node-bridge-border: #3AA76D;
+  --eda-node-bridge-fg: #175938;
+
+  --eda-node-pin-bg: #EDF4FA;
+  --eda-node-pin-border: #4A7BA6;
+  --eda-node-pin-fg: #1F3B57;
+
+  --eda-node-const-bg: #F3F6FA;
+  --eda-node-const-head: #E6EEF5;
+  --eda-node-const-border: #7F94AA;
+  --eda-node-const-fg: #3A4E63;
+
+  --eda-node-note-bg: #F8FAFC;
+  --eda-node-note-border: #9EB2C5;
+  --eda-node-note-fg: #334A5E;
+
+  --eda-node-sel-ring: #1A6FE8;
+
+  /* Ports & Pins */
+  --eda-port-bg: #FFFFFF;
+  --eda-port-border: #9EC0DF;
+  --eda-port-fg: #243A4D;
+  --eda-port-tag: #2C6EA5;
+
+  /* Physical Interconnect Wires (Unified Neutral Default; Color Reserved for Domains) */
+  --eda-wire-bus: #234F7C;
+  --eda-wire-ctrl: #2C6EA5;
+  --eda-wire-sig: #526475;
+  --eda-wire-accent-a: #17915A;
+  --eda-wire-accent-b: #7A5AB8;
+  --eda-wire-err: #D0303F;
+  --eda-wire-lbl-bg: #FFFFFF;
+  --eda-wire-lbl-border: #D0DCE8;
+  --eda-wire-lbl-fg: #243A4D;
+
+  /* Domain Semantic Palette */
+  --eda-domain-1: #17915A;
+  --eda-domain-1-bg: #E6F4EA;
+  --eda-domain-2: #2C6EA5;
+  --eda-domain-2-bg: #E8F2FB;
+  --eda-domain-3: #E07B00;
+  --eda-domain-3-bg: #FFF6E5;
+  --eda-domain-4: #3B4CCA;
+  --eda-domain-4-bg: #EAEDFC;
+
+  --eda-canvas-domain-1: #17915A;
+  --eda-canvas-domain-1-bg: #E6F4EA;
+  --eda-canvas-domain-2: #2C6EA5;
+  --eda-canvas-domain-2-bg: #E8F2FB;
+  --eda-canvas-domain-3: #C46A00;
+  --eda-canvas-domain-3-bg: #FFF6E5;
+  --eda-canvas-domain-4: #3B4CCA;
+  --eda-canvas-domain-4-bg: #EAEDFC;
+
+  /* Floating Card & Inspector Surfaces */
+  --eda-card-bg: #FFFFFF;
+  --eda-card-head-bg: #F2F5F8;
+  --eda-card-border: #9EC0DF;
+  --eda-card-shadow: 0 8px 22px rgba(31, 59, 87, 0.14);
+  --eda-card-fg: #243A4D;
+  --eda-card-muted: #6B7F92;
+
+  --eda-chip-bg: #F2F5F8;
+  --eda-chip-border: #D0DCE8;
+  --eda-chip-fg: #1F3B57;
+
+  /* Verification & Health Status */
+  --eda-ok: #17915A;
+  --eda-ok-bg: #E6F4EA;
+  --eda-ok-border: #78C69B;
+  --eda-ok-fg: #146E44;
+
+  --eda-warn: #E07B00;
+  --eda-warn-bg: #FFF6E5;
+  --eda-warn-border: #E8B466;
+  --eda-warn-fg: #8A4B00;
+
+  --eda-err: #D0303F;
+  --eda-err-bg: #FDEEEF;
+  --eda-err-border: #E3929A;
+  --eda-err-fg: #B02330;
+
+  /* Outer Chrome Status Pills (Classic Light Vivado Polarity) */
+  --eda-chrome-ok-bg: #E6F4EA;
+  --eda-chrome-ok-border: #3AA76D;
+  --eda-chrome-ok-fg: #146E44;
+
+  --eda-chrome-warn-bg: #FFF6E5;
+  --eda-chrome-warn-border: #E07B00;
+  --eda-chrome-warn-fg: #8A4B00;
+
+  --eda-chrome-err-bg: #FDEEEF;
+  --eda-chrome-err-border: #D0303F;
+  --eda-chrome-err-fg: #B02330;
+
+  /* BlockView Selection Accent */
+  --eda-block-sel: #2FBF71;
+
+  /* FSM Vector Diagram */
+  --eda-fsm-bg: #FAFBFD;
+  --eda-fsm-border: #D0DCE8;
+  --eda-fsm-init-bg: #E6F4EA;
+  --eda-fsm-init-stroke: #17915A;
+  --eda-fsm-init-fg: #145E3B;
+  --eda-fsm-idle-bg: #E6F4EA;
+  --eda-fsm-idle-stroke: #17915A;
+  --eda-fsm-idle-fg: #145E3B;
+  --eda-fsm-norm-bg: #E8F2FB;
+  --eda-fsm-norm-stroke: #2C6EA5;
+  --eda-fsm-norm-fg: #1F3B57;
+  --eda-fsm-wait-bg: #FFF6E5;
+  --eda-fsm-wait-stroke: #E07B00;
+  --eda-fsm-wait-fg: #8A4B00;
+  --eda-fsm-err-bg: #FDEEEF;
+  --eda-fsm-err-stroke: #D0303F;
+  --eda-fsm-err-fg: #8C1A25;
+  --eda-fsm-final-bg: #F2F5F8;
+  --eda-fsm-final-stroke: #4E6E8E;
+  --eda-fsm-final-fg: #243A4D;
+  --eda-fsm-edge: #4E6E8E;
+  --eda-fsm-edge-err: #D0303F;
+  --eda-fsm-pill-bg: #FFFFFF;
+  --eda-fsm-pill-stroke: #D0DCE8;
+  --eda-fsm-pill-fg: #243A4D;
+  --eda-fsm-hud-bg: #F2F5F8;
+
+  /* Embedded Engineering Assistant Box */
+  --eda-ai-bg: #F6F9FC;
+  --eda-ai-border: #C4D5E5;
+  --eda-ai-accent: #2C6EA5;
+  --eda-ai-accent-soft: #E4F0FB;
+  --eda-ai-input-bg: #FFFFFF;
+  --eda-ai-msg-bg: #FFFFFF;
+  --eda-ai-msg-user: #E8F2FB;
+
+  /* Standalone Agent Side Panel */
+  --eda-agent-bg: #F2F5F8;
+  --eda-agent-card: #FFFFFF;
+  --eda-agent-border: #D0DCE8;
+  --eda-agent-fg: #243A4D;
+  --eda-agent-muted: #6B7F92;
+  --eda-agent-input-bg: #FFFFFF;
+  --eda-agent-user-bg: #E8F2FB;
+  --eda-agent-chip-bg: #E4F0FB;
+  --eda-agent-chip-fg: #2C6EA5;
+}

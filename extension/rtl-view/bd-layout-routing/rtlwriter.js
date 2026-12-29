@@ -1,0 +1,1 @@
+"use strict";const path=require("path"),airtl=require(path.join(__dirname,"..","..","core","native-bridge","index.js"));module.exports={locatePortExpr:airtl.locatePortExpr,planRewire:airtl.planRewire,applyEdits:airtl.applyEdits,isNative:()=>airtl.isNative(),nativeError:()=>airtl.nativeError()};

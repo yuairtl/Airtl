@@ -1,0 +1,12 @@
+Copyright 2026 Airtl yu
+
+Airtl contains components under different licensing terms.
+
+1. Airtl-authored extension files
+Unless a file or directory states otherwise, the human-readable extension files and documentation authored for Airtl are licensed under the Apache License, Version 2.0. A copy is provided in LICENSE-APACHE-2.0.
+
+2. Airtl native core binaries
+The compiled native binaries bundled under extension/core/native-bridge/ and extension/native/vhdl-frontend/ (including airtl-daemon, airtl-inproc.node, airtl_sv_frontend, and airtl-vhdl-worker, whether standalone or bundled in a VSIX) are excluded from Apache-2.0. Their C/C++ source code is NOT included. These native modules are governed by Airtl's separate license and in-product authorization system. Apache-2.0 grants no rights to these binaries. Their use and other permissions are limited to the scope granted by a valid authorization.
+
+3. Third-party materials
+Third-party components and materials are governed by their own license terms and notices. Those terms take precedence for the relevant files.

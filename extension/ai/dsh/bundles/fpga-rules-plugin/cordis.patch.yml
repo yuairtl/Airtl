@@ -1,0 +1,3 @@
+- insert:
+    - id: airtl-fpga-design-rules
+      name: '@airtl/dsh-fpga-rules'

@@ -1,0 +1,1245 @@
+{
+  "name": "airtl",
+  "displayName": "Airtl",
+  "description": "%extension.description%",
+  "version": "2.1.2",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yuairtl/Airtl"
+  },
+  "license": "SEE LICENSE IN LICENSE",
+  "author": "Airtl yu <yuairtl@outlook.com>",
+  "icon": "icon.png",
+  "publisher": "yuairtl",
+  "engines": {
+    "vscode": "^1.61.0"
+  },
+  "keywords": [
+    "vivado",
+    "fpga",
+    "rtl",
+    "verilog",
+    "systemverilog",
+    "vhdl",
+    "hierarchy",
+    "block design",
+    "xilinx",
+    "amd"
+  ],
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onLanguage:verilog",
+    "onLanguage:systemverilog",
+    "onCommand:airtl.focus",
+    "onCommand:airtl.selectAiEngine",
+    "onCommand:airtl.ai.toggleFullAnalysisSessionMode",
+    "onCommand:airtl.openAgentPanel",
+    "onWebviewPanel:airtl.agentPanel",
+    "onCommand:airtl.workflow.startForwardDag",
+    "onCommand:airtl.architecture.open",
+    "onCommand:airtl.architecture.revealFiles",
+    "onCommand:airtl.architecture.selectProject",
+    "onCommand:airtl.architecture.showProjectStatus",
+    "onCommand:airtl.architecture.copyProject",
+    "onCommand:airtl.architecture.moveProject",
+    "onCommand:airtl.architecture.renameProject",
+    "onCommand:airtl.architecture.showProjectPairing",
+    "onCommand:airtl.architecture.openLinkedSource",
+    "onCommand:airtl.architecture.selectSourceNode",
+    "onCommand:airtl.architecture.revealLinkedModule",
+    "onCommand:airtl.dsh.connect",
+    "onCommand:airtl.dsh.disconnect",
+    "onCommand:airtl.dsh.stopHost",
+    "onCommand:airtl.dsh.approveProjectMcp",
+    "onCommand:airtl.dsh.statusBarClick",
+    "onCommand:airtl.dsh.openPanel",
+    "onWebviewPanel:airtl.dsh.web",
+    "onCommand:airtl.dsh.openPromptPolicy",
+    "onCommand:airtl.dsh.createProjectSession",
+    "onCommand:airtl.dsh.openTaskSession",
+    "onCommand:airtl.dsh.refreshTasks",
+    "onCommand:airtl.dsh.installSessionBinding",
+    "onCommand:airtl.dsh.installFactTools",
+    "onCommand:airtl.dsh.repairFactTools",
+    "onCommand:airtl.dsh.installFpgaRules",
+    "onCommand:airtl.dsh.configureToken",
+    "onCommand:airtl.dsh.selectSession",
+    "onCommand:airtl.dsh.setEditorReference",
+    "onCommand:airtl.dsh.setNodeReference",
+    "onCommand:airtl.dsh.clearReference",
+    "onCommand:airtl.dsh.removeQueuedTask",
+    "onCommand:airtl.dsh.cancelSessionTurn",
+    "onView:airtl.architecture.entry",
+    "onView:airtl.agentView",
+    "onCommand:airtl.openAgentInEditor",
+    "onCommand:vivadoProjectExplorer.openBlockDesign",
+    "onCommand:vivadoProjectExplorer.aiInject",
+    "onCommand:vivadoWorkflow.analyzeRtl",
+    "onCommand:vivadoWorkflow.stopRtlAnalysis",
+    "onCommand:vivadoBD.openScope",
+    "onLanguage:vhdl",
+    "onCommand:airtl.vhdl.showStatus",
+    "onCommand:airtl.vhdl.refresh"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "themes": [
+      {
+        "id": "airtl-eda-vivado-classic",
+        "label": "Airtl EDA: Vivado 经典浅蓝 (BlockView Vivado)",
+        "uiTheme": "vs",
+        "path": "./media/themes/airtl-eda-vivado-classic.json"
+      },
+      {
+        "id": "airtl-eda-blueprint-light",
+        "label": "Airtl EDA: Vivado 蓝白工程 (Blueprint Light)",
+        "uiTheme": "vs",
+        "path": "./media/themes/airtl-eda-blueprint-light.json"
+      },
+      {
+        "id": "airtl-eda-hybrid-studio",
+        "label": "Airtl EDA: 双栖精密工作台 (Hybrid Studio)",
+        "uiTheme": "vs-dark",
+        "path": "./media/themes/airtl-eda-hybrid-studio.json"
+      },
+      {
+        "id": "airtl-eda-verdi-dark",
+        "label": "Airtl EDA: Verdi 纯炭黑仪器 (Verdi Dark)",
+        "uiTheme": "vs-dark",
+        "path": "./media/themes/airtl-eda-verdi-dark.json"
+      },
+      {
+        "id": "airtl-eda-orcad-warm",
+        "label": "Airtl EDA: OrCAD 暖米纸 (OrCAD Warm)",
+        "uiTheme": "vs",
+        "path": "./media/themes/airtl-eda-orcad-warm.json"
+      }
+    ],
+    "languages": [
+      {
+        "id": "verilog",
+        "aliases": [
+          "Verilog",
+          "verilog"
+        ],
+        "extensions": [
+          ".v",
+          ".vh"
+        ]
+      },
+      {
+        "id": "systemverilog",
+        "aliases": [
+          "SystemVerilog",
+          "systemverilog"
+        ],
+        "extensions": [
+          ".sv",
+          ".svh"
+        ]
+      },
+      {
+        "id": "vhdl",
+        "aliases": [
+          "VHDL",
+          "vhdl"
+        ],
+        "extensions": [
+          ".vhd",
+          ".vhdl"
+        ]
+      }
+    ],
+    "grammars": [
+      {
+        "language": "verilog",
+        "scopeName": "source.systemverilog.airtl",
+        "path": "./hdl/syntaxes/systemverilog.tmLanguage.json"
+      },
+      {
+        "language": "systemverilog",
+        "scopeName": "source.systemverilog.airtl",
+        "path": "./hdl/syntaxes/systemverilog.tmLanguage.json"
+      },
+      {
+        "language": "vhdl",
+        "scopeName": "source.vhdl.airtl",
+        "path": "./hdl/syntaxes/vhdl.tmLanguage.json"
+      }
+    ],
+    "semanticTokenTypes": [
+      {
+        "id": "airtlPort",
+        "superType": "parameter",
+        "description": "%semanticToken.airtlPort.description%"
+      }
+    ],
+    "semanticTokenScopes": [
+      {
+        "language": "verilog",
+        "scopes": {
+          "macro": [
+            "entity.name.function.preprocessor"
+          ],
+          "variable.readonly": [
+            "entity.name.function.preprocessor"
+          ],
+          "enumMember": [
+            "entity.name.function.preprocessor"
+          ],
+          "parameter": [
+            "variable.parameter"
+          ],
+          "airtlPort": [
+            "variable.parameter"
+          ]
+        }
+      },
+      {
+        "language": "systemverilog",
+        "scopes": {
+          "macro": [
+            "entity.name.function.preprocessor"
+          ],
+          "variable.readonly": [
+            "entity.name.function.preprocessor"
+          ],
+          "enumMember": [
+            "entity.name.function.preprocessor"
+          ],
+          "parameter": [
+            "variable.parameter"
+          ],
+          "airtlPort": [
+            "variable.parameter"
+          ]
+        }
+      }
+    ],
+    "configurationDefaults": {
+      "[verilog]": {
+        "editor.semanticHighlighting.enabled": true
+      },
+      "[systemverilog]": {
+        "editor.semanticHighlighting.enabled": true
+      }
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "airtl",
+          "title": "%view.airtlContainer%",
+          "icon": "./media/airtl-activity.svg"
+        }
+      ],
+      "secondarySidebar": [
+        {
+          "id": "airtl-agent",
+          "title": "Airtl Agent",
+          "icon": "./media/airtl-activity.svg"
+        }
+      ]
+    },
+    "views": {
+      "airtl": [
+        {
+          "type": "webview",
+          "id": "airtl.architecture.entry",
+          "name": "%view.airtlWorkspace%"
+        }
+      ],
+      "airtl-agent": [
+        {
+          "type": "webview",
+          "id": "airtl.agentView",
+          "name": "Airtl Agent"
+        },
+        {
+          "type": "webview",
+          "id": "airtl.dshWebView",
+          "name": "DSH Console",
+          "when": "airtl.dshWebVisible"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "airtl.openAgentPanel",
+        "title": "Open Airtl Agent",
+        "category": "Airtl",
+        "icon": "$(sparkle)"
+      },
+      {
+        "command": "airtl.openAgentInEditor",
+        "title": "Pop Out Airtl Agent to Window",
+        "category": "Airtl",
+        "icon": "$(link-external)"
+      },
+      {
+        "command": "airtl.popoutAgentWindow",
+        "title": "Pop Out Airtl Agent to Separate Window",
+        "category": "Airtl",
+        "icon": "$(link-external)"
+      },
+      {
+        "command": "airtl.dockAgentToSidebar",
+        "title": "Dock Airtl Agent to Right Sidebar",
+        "category": "Airtl",
+        "icon": "$(layout-sidebar-right)"
+      },
+      {
+        "command": "airtl.editCodeQuickPick",
+        "title": "Edit RTL Code / Architecture Brief",
+        "category": "Airtl",
+        "icon": "$(code)"
+      },
+      {
+        "command": "airtl.selectAiEngine",
+        "title": "%command.selectAiEngine%",
+        "category": "Airtl",
+        "icon": "$(hubot)"
+      },
+      {
+        "command": "airtl.ai.toggleFullAnalysisSessionMode",
+        "title": "%command.toggleFullAnalysisSessionMode%",
+        "category": "Airtl",
+        "icon": "$(arrow-swap)"
+      },
+      {
+        "command": "airtl.workflow.startForwardDag",
+        "title": "%command.startForwardDag%",
+        "category": "Airtl",
+        "icon": "$(rocket)"
+      },
+      {
+        "command": "airtl.architecture.open",
+        "title": "Open Architecture Design",
+        "category": "Airtl",
+        "icon": "$(layout)"
+      },
+      {
+        "command": "airtl.architecture.revealFiles",
+        "title": "Reveal Architecture Design Files",
+        "category": "Airtl"
+      },
+      {
+        "command": "airtl.architecture.selectProject",
+        "title": "Select Architecture Source Project (XPR)",
+        "category": "Airtl"
+      },
+      {
+        "command": "airtl.architecture.showProjectStatus",
+        "title": "Show Architecture Project Status",
+        "category": "Airtl"
+      },
+      {
+        "command": "airtl.architecture.copyProject",
+        "title": "Copy Paired XPR + .airtl + airtldata Project",
+        "category": "Airtl"
+      },
+      {
+        "command": "airtl.architecture.moveProject",
+        "title": "Move Paired XPR + .airtl + airtldata Project",
+        "category": "Airtl"
+      },
+      {
+        "command": "airtl.architecture.renameProject",
+        "title": "Rename Paired XPR + .airtl + airtldata Project",
+        "category": "Airtl"
+      },
+      {
+        "command": "airtl.architecture.showProjectPairing",
+        "title": "Show XPR/.airtl/airtldata Pairing Status",
+        "category": "Airtl"
+      },
+      {
+        "command": "airtl.architecture.openLinkedSource",
+        "title": "Open RTL Node Linked to Selected Module",
+        "category": "Airtl"
+      },
+      {
+        "command": "airtl.architecture.selectSourceNode",
+        "title": "Find RTL Source Node for Selected Module",
+        "category": "Airtl"
+      },
+      {
+        "command": "airtl.architecture.revealLinkedModule",
+        "title": "Reveal Architecture Module Linked to This RTL Node",
+        "category": "Airtl"
+      },
+      {
+        "command": "airtl.focus",
+        "title": "%command.openAirtl%",
+        "category": "Airtl"
+      },
+      {
+        "command": "airtl.sidebar.focusStudioFlow",
+        "title": "%command.focusStudioFlow%",
+        "category": "Airtl",
+        "icon": "$(sparkle)"
+      },
+      {
+        "command": "airtl.dsh.connect",
+        "title": "%command.dshConnect%",
+        "category": "Airtl"
+      },
+      {
+        "command": "airtl.dsh.disconnect",
+        "title": "%command.dshDisconnect%",
+        "category": "Airtl"
+      },
+      {
+        "command": "airtl.dsh.stopHost",
+        "title": "%command.dshStopHost%",
+        "category": "Airtl"
+      },
+      {
+        "command": "airtl.dsh.approveProjectMcp",
+        "title": "%command.dshApproveProjectMcp%",
+        "category": "Airtl"
+      },
+      {
+        "command": "airtl.dsh.statusBarClick",
+        "title": "%command.dshOpenPanel%",
+        "category": "Airtl"
+      },
+      {
+        "command": "airtl.dsh.openPanel",
+        "title": "%command.dshOpenPanel%",
+        "category": "Airtl",
+        "icon": "$(comment-discussion)"
+      },
+      {
+        "command": "airtl.dsh.popoutWebWindow",
+        "title": "Pop Out DSH Console to Separate Window",
+        "category": "Airtl",
+        "icon": "$(link-external)"
+      },
+      {
+        "command": "airtl.dsh.dockWebToSidebar",
+        "title": "Dock DSH Console to Right Sidebar",
+        "category": "Airtl",
+        "icon": "$(layout-sidebar-right)"
+      },
+      {
+        "command": "airtl.dsh.closeWebView",
+        "title": "Close DSH Console",
+        "category": "Airtl",
+        "icon": "$(close)"
+      },
+      {
+        "command": "airtl.dsh.openPromptPolicy",
+        "title": "%command.dshOpenPromptPolicy%",
+        "category": "Airtl"
+      },
+      {
+        "command": "airtl.dsh.createProjectSession",
+        "title": "%command.dshCreateProjectSession%",
+        "category": "Airtl"
+      },
+      {
+        "command": "airtl.dsh.openTaskSession",
+        "title": "%command.dshOpenTaskSession%",
+        "category": "Airtl"
+      },
+      {
+        "command": "airtl.dsh.refreshTasks",
+        "title": "%command.dshRefreshTasks%",
+        "category": "Airtl",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "airtl.dsh.installSessionBinding",
+        "title": "%command.dshInstallSessionBinding%",
+        "category": "Airtl"
+      },
+      {
+        "command": "airtl.dsh.installFactTools",
+        "title": "%command.dshInstallFactTools%",
+        "category": "Airtl"
+      },
+      {
+        "command": "airtl.dsh.repairFactTools",
+        "title": "%command.dshRepairFactTools%",
+        "category": "Airtl"
+      },
+      {
+        "command": "airtl.dsh.installFpgaRules",
+        "title": "%command.dshInstallFpgaRules%",
+        "category": "Airtl"
+      },
+      {
+        "command": "airtl.dsh.configureToken",
+        "title": "%command.dshConfigureToken%",
+        "category": "Airtl"
+      },
+      {
+        "command": "airtl.dsh.selectSession",
+        "title": "%command.dshSelectSession%",
+        "category": "Airtl"
+      },
+      {
+        "command": "airtl.dsh.setEditorReference",
+        "title": "%command.dshSetEditorReference%",
+        "category": "Airtl"
+      },
+      {
+        "command": "airtl.dsh.setNodeReference",
+        "title": "%command.dshSetNodeReference%",
+        "category": "Airtl"
+      },
+      {
+        "command": "airtl.dsh.clearReference",
+        "title": "%command.dshClearReference%",
+        "category": "Airtl"
+      },
+      {
+        "command": "airtl.dsh.removeQueuedTask",
+        "title": "%command.dshRemoveQueuedTask%",
+        "category": "Airtl",
+        "icon": "$(close)"
+      },
+      {
+        "command": "airtl.dsh.cancelSessionTurn",
+        "title": "%command.dshCancelSessionTurn%",
+        "category": "Airtl",
+        "icon": "$(debug-stop)"
+      },
+      {
+        "command": "vivadoProjectExplorer.refresh",
+        "title": "%command.refreshTree%",
+        "category": "Vivado",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "vivadoProjectExplorer.setProject",
+        "title": "%command.setProject%",
+        "category": "Vivado",
+        "icon": "$(file-directory)"
+      },
+      {
+        "command": "vivadoProjectExplorer.pickProjectSource",
+        "title": "%command.pickProjectSource%",
+        "category": "Vivado",
+        "icon": "$(arrow-swap)"
+      },
+      {
+        "command": "vivadoProjectExplorer.selectTreeSource",
+        "title": "%command.scanSources%",
+        "category": "Vivado",
+        "icon": "$(list-selection)"
+      },
+      {
+        "command": "vivadoProjectExplorer.reloadProject",
+        "title": "%command.reloadProject%",
+        "category": "Vivado",
+        "icon": "$(sync)"
+      },
+      {
+        "command": "vivadoProjectExplorer.copyPath",
+        "title": "%command.copyPath%",
+        "category": "Vivado"
+      },
+      {
+        "command": "vivadoProjectExplorer.openInstance",
+        "title": "%command.openInstance%",
+        "category": "Vivado"
+      },
+      {
+        "command": "vivadoProjectExplorer.openDefinition",
+        "title": "%command.openDefinition%",
+        "category": "Vivado"
+      },
+      {
+        "command": "vivadoProjectExplorer.openBlockDesign",
+        "title": "%command.openBlockDesign%",
+        "category": "Vivado"
+      },
+      {
+        "command": "vivadoProjectExplorer.exportSelectedFiles",
+        "title": "%command.exportSelectedFiles%",
+        "category": "Vivado"
+      },
+      {
+        "command": "vivadoBD.openScope",
+        "title": "%command.openScope%",
+        "category": "Vivado"
+      },
+      {
+        "command": "vivadoBD.refresh",
+        "title": "%command.refreshBdTree%",
+        "category": "Vivado",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "vivadoWorkflow.analyzeRtl",
+        "title": "%command.analyzeRtl%",
+        "category": "Airtl"
+      },
+      {
+        "command": "vivadoWorkflow.stopRtlAnalysis",
+        "title": "%command.stopRtlAnalysis%",
+        "category": "Airtl",
+        "icon": "$(debug-stop)"
+      },
+      {
+        "command": "vivadoWorkflow.simulate",
+        "title": "%command.simulate%",
+        "category": "Vivado"
+      },
+      {
+        "command": "vivadoWorkflow.synth",
+        "title": "%command.synth%",
+        "category": "Vivado"
+      },
+      {
+        "command": "vivadoWorkflow.impl",
+        "title": "%command.implement%",
+        "category": "Vivado"
+      },
+      {
+        "command": "vivadoWorkflow.bit",
+        "title": "%command.bitstream%",
+        "category": "Vivado"
+      },
+      {
+        "command": "vivadoWorkflow.retryFailedRtlAnalysis",
+        "title": "%command.retryFailedRtlAnalysis%",
+        "category": "Airtl"
+      },
+      {
+        "command": "vivadoWorkflow.reanalyzeAllRtl",
+        "title": "%command.reanalyzeAllRtl%",
+        "category": "Airtl"
+      },
+      {
+        "command": "vivadoWorkflow.openWaveform",
+        "title": "%command.openWaveform%",
+        "category": "Vivado"
+      },
+      {
+        "command": "vivadoProjectExplorer.explainModule",
+        "title": "%command.explainModule%",
+        "category": "Vivado"
+      },
+      {
+        "command": "vivadoProjectExplorer.aiInject",
+        "title": "%command.aiInject%",
+        "category": "Airtl"
+      },
+      {
+        "command": "airtl.systemverilog.lint",
+        "title": "%command.svLint%",
+        "category": "Airtl"
+      },
+      {
+        "command": "airtl.vhdl.showStatus",
+        "title": "%command.vhdlShowStatus%"
+      },
+      {
+        "command": "airtl.vhdl.refresh",
+        "title": "%command.vhdlRefresh%"
+      },
+      {
+        "command": "airtl.rtl.jumpHierarchyNode",
+        "title": "Jump to RTL Hierarchy Node",
+        "category": "Airtl"
+      },
+      {
+        "command": "airtl.rtl.openNodeInBlockView",
+        "title": "Open RTL Hierarchy Node in BlockView",
+        "category": "Airtl"
+      },
+      {
+        "command": "airtl.rtl.pickHierarchyInstance",
+        "title": "Switch Active RTL Hierarchy Path",
+        "category": "Airtl"
+      },
+      {
+        "command": "airtl.rtl.pickCollapsedAncestor",
+        "title": "Jump to Collapsed RTL Hierarchy Ancestor",
+        "category": "Airtl"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "airtl.openAgentPanel",
+          "when": "view == airtl.architecture.entry",
+          "group": "navigation@0"
+        },
+        {
+          "command": "vivadoProjectExplorer.refresh",
+          "when": "view == airtl.architecture.entry",
+          "group": "navigation@1"
+        },
+        {
+          "command": "vivadoProjectExplorer.setProject",
+          "when": "view == airtl.architecture.entry",
+          "group": "1_project@1"
+        },
+        {
+          "command": "vivadoProjectExplorer.reloadProject",
+          "when": "view == airtl.architecture.entry",
+          "group": "1_project@2"
+        },
+        {
+          "command": "vivadoProjectExplorer.selectTreeSource",
+          "when": "view == airtl.architecture.entry",
+          "group": "1_project@3"
+        },
+        {
+          "command": "vivadoBD.refresh",
+          "when": "view == airtl.architecture.entry",
+          "group": "1_project@4"
+        },
+        {
+          "command": "airtl.selectAiEngine",
+          "when": "view == airtl.architecture.entry",
+          "group": "2_ai@0"
+        },
+        {
+          "command": "airtl.sidebar.focusStudioFlow",
+          "when": "view == airtl.architecture.entry",
+          "group": "2_ai@2"
+        },
+        {
+          "command": "airtl.popoutAgentWindow",
+          "when": "view == airtl.agentView && !airtl.agentPoppedOut",
+          "group": "navigation@1"
+        },
+        {
+          "command": "airtl.dockAgentToSidebar",
+          "when": "view == airtl.agentView && airtl.agentPoppedOut",
+          "group": "navigation@1"
+        },
+        {
+          "command": "airtl.dsh.popoutWebWindow",
+          "when": "view == airtl.dshWebView && !airtl.dshWebPoppedOut",
+          "group": "navigation@1"
+        },
+        {
+          "command": "airtl.dsh.dockWebToSidebar",
+          "when": "view == airtl.dshWebView && airtl.dshWebPoppedOut",
+          "group": "navigation@1"
+        },
+        {
+          "command": "airtl.dsh.closeWebView",
+          "when": "view == airtl.dshWebView",
+          "group": "navigation@2"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "airtl.dockAgentToSidebar",
+          "when": "activeWebviewPanelId == airtl.agentPanel",
+          "group": "navigation@1"
+        },
+        {
+          "command": "airtl.dsh.dockWebToSidebar",
+          "when": "activeWebviewPanelId == airtl.dsh.web",
+          "group": "navigation@1"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "vivadoProjectExplorer.setProject",
+          "when": "view == airtl.architecture.entry && viewItem == airtlSection.projectSource",
+          "group": "inline@0"
+        },
+        {
+          "command": "vivadoProjectExplorer.reloadProject",
+          "when": "view == airtl.architecture.entry && viewItem == airtlSection.projectSource",
+          "group": "inline@1"
+        },
+        {
+          "command": "vivadoProjectExplorer.selectTreeSource",
+          "when": "view == airtl.architecture.entry && viewItem == airtlSection.projectSource",
+          "group": "inline@2"
+        },
+        {
+          "command": "vivadoProjectExplorer.refresh",
+          "when": "view == airtl.architecture.entry && viewItem == airtlSection.projectSources",
+          "group": "inline@0"
+        },
+        {
+          "command": "vivadoBD.refresh",
+          "when": "view == airtl.architecture.entry && viewItem == airtlSection.bdTree",
+          "group": "inline@0"
+        },
+        {
+          "command": "airtl.openAgentPanel",
+          "when": "view == airtl.architecture.entry && viewItem == airtlSection.studioFlow",
+          "group": "inline@0"
+        },
+        {
+          "command": "airtl.architecture.open",
+          "when": "view == airtl.architecture.entry && viewItem == airtlSection.studioFlow",
+          "group": "inline@1"
+        },
+        {
+          "command": "airtl.ai.toggleFullAnalysisSessionMode",
+          "when": "view == airtl.architecture.entry && viewItem == workflowItem.analyzeRtl",
+          "group": "inline@0"
+        },
+        {
+          "command": "airtl.ai.toggleFullAnalysisSessionMode",
+          "when": "view == airtl.architecture.entry && viewItem == workflowItem.analyzeRtl",
+          "group": "navigation@4"
+        },
+        {
+          "command": "vivadoWorkflow.stopRtlAnalysis",
+          "when": "view == airtl.architecture.entry && viewItem == workflowItem.analyzeRtlRunning",
+          "group": "inline@0"
+        },
+        {
+          "command": "vivadoWorkflow.retryFailedRtlAnalysis",
+          "when": "view == airtl.architecture.entry && viewItem == workflowItem.analyzeRtl",
+          "group": "navigation@5"
+        },
+        {
+          "command": "vivadoWorkflow.reanalyzeAllRtl",
+          "when": "view == airtl.architecture.entry && viewItem == workflowItem.analyzeRtl",
+          "group": "navigation@6"
+        },
+        {
+          "command": "vivadoProjectExplorer.copyPath",
+          "when": "(view == airtl.architecture.entry || view == vivadoProjectExplorer) && viewItem == module",
+          "group": "inline"
+        },
+        {
+          "command": "vivadoProjectExplorer.openDefinition",
+          "when": "(view == airtl.architecture.entry || view == vivadoProjectExplorer) && viewItem == module",
+          "group": "navigation"
+        },
+        {
+          "command": "airtl.architecture.revealLinkedModule",
+          "when": "((view == airtl.architecture.entry || view == vivadoProjectExplorer) && viewItem == module) || ((view == airtl.architecture.entry || view == vivadoBDTree) && viewItem == mod)",
+          "group": "navigation@2"
+        },
+        {
+          "command": "vivadoBD.openScope",
+          "when": "(view == airtl.architecture.entry || view == vivadoProjectExplorer) && viewItem == module",
+          "group": "BD@1"
+        },
+        {
+          "command": "vivadoProjectExplorer.explainModule",
+          "when": "(view == airtl.architecture.entry || view == vivadoProjectExplorer) && viewItem == module",
+          "group": "AI@1"
+        },
+        {
+          "command": "airtl.dsh.setNodeReference",
+          "when": "(view == airtl.architecture.entry || view == vivadoProjectExplorer) && viewItem == module",
+          "group": "AI@2"
+        },
+        {
+          "command": "airtl.openAgentPanel",
+          "when": "view == airtl.architecture.entry && viewItem == aiAssistGroup.dshTasks",
+          "group": "inline@0"
+        },
+        {
+          "command": "airtl.dsh.refreshTasks",
+          "when": "view == airtl.architecture.entry && viewItem == aiAssistGroup.dshTasks",
+          "group": "inline@1"
+        },
+        {
+          "command": "airtl.dsh.removeQueuedTask",
+          "when": "view == airtl.architecture.entry && viewItem == airtlDshTask.queued",
+          "group": "inline"
+        },
+        {
+          "command": "airtl.dsh.cancelSessionTurn",
+          "when": "view == airtl.architecture.entry && viewItem =~ /^airtlDshTask\\.(running|executing|accepted|observed)$/",
+          "group": "inline"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "airtl.dsh.setEditorReference",
+          "when": "editorLangId == verilog || editorLangId == systemverilog || editorLangId == vhdl",
+          "group": "navigation@10"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "airtl.dsh.statusBarClick",
+          "when": "false"
+        },
+        {
+          "command": "airtl.rtl.jumpHierarchyNode",
+          "when": "false"
+        },
+        {
+          "command": "airtl.rtl.pickCollapsedAncestor",
+          "when": "false"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "%config.title%",
+      "properties": {
+        "airtl.aiEngine": {
+          "type": "string",
+          "enum": [
+            "antigravity",
+            "dsh",
+            "codex"
+          ],
+          "enumDescriptions": [
+            "Antigravity (ACP): equal global peer AI engine via unified ACP agent protocol.",
+            "DSH: equal global peer AI engine via Airtl managed DSH runtime.",
+            "Codex (OpenAI): equal global peer AI engine via `codex app-server --stdio`, directly reusing your local Codex login (ChatGPT / API Key) and ~/.codex configuration."
+          ],
+          "default": "dsh",
+          "description": "Global peer AI engine governing every AI operation in Airtl (Agent Chat, Architecture Canvas AI, RTL Analysis, Build/Flow, and Forward-Design DAG). Defaults to DSH and remembers manual switches."
+        },
+        "airtl.ai.fullAnalysisSessionMode": {
+          "type": "string",
+          "enum": [
+            "share_active",
+            "dedicated_session"
+          ],
+          "enumDescriptions": [
+            "%config.ai.fullAnalysisSessionMode.shareActive%",
+            "%config.ai.fullAnalysisSessionMode.dedicatedSession%"
+          ],
+          "default": "share_active",
+          "description": "%config.ai.fullAnalysisSessionMode%"
+        },
+        "airtl.architecture.projectFile": {
+          "type": "string",
+          "default": "",
+          "description": "Architecture manager entry (.airtl), absolute or relative to the workspace folder. Empty uses the first .airtl in the workspace, or <folder>.airtl next to the project. Real data lives in the sibling airtldata/<name>/ directory."
+        },
+        "airtl.architecture.designDir": {
+          "type": "string",
+          "default": "",
+          "description": "Legacy design data directory or an explicit .airtl path. Prefer airtl.architecture.projectFile; empty uses the manager next to the workspace project."
+        },
+        "vivadoProjectExplorer.vivadoPath": {
+          "type": "string",
+          "default": "",
+          "description": "%config.vivadoPath%"
+        },
+        "vivadoProjectExplorer.generatedIpImplementationFiles": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "%config.generatedIpImplementationFiles%"
+        },
+        "vivadoProjectExplorer.ai.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.ai.enabled%"
+        },
+        "vivadoProjectExplorer.ai.tool": {
+          "type": "string",
+          "enum": [
+            "claude",
+            "dsh",
+            "zcode",
+            "generic"
+          ],
+          "default": "dsh",
+          "enumDescriptions": [
+            "%config.ai.tool.claude%",
+            "%config.ai.tool.dsh%",
+            "%config.ai.tool.zcode%",
+            "%config.ai.tool.generic%"
+          ],
+          "description": "%config.ai.tool%"
+        },
+        "vivadoProjectExplorer.ai.autoFallback": {
+          "type": "boolean",
+          "default": false,
+          "description": "%config.ai.autoFallback%"
+        },
+        "vivadoProjectExplorer.ai.dsh.command": {
+          "type": "string",
+          "default": "",
+          "description": "%config.ai.dsh.command%"
+        },
+        "vivadoProjectExplorer.ai.dsh.runtimeMode": {
+          "type": "string",
+          "enum": [
+            "managed",
+            "embedded",
+            "external"
+          ],
+          "enumDescriptions": [
+            "%config.ai.dsh.runtimeMode.managed%",
+            "%config.ai.dsh.runtimeMode.legacy%",
+            "%config.ai.dsh.runtimeMode.external%"
+          ],
+          "default": "managed",
+          "description": "%config.ai.dsh.runtimeMode%"
+        },
+        "vivadoProjectExplorer.ai.dsh.url": {
+          "type": "string",
+          "default": "http://127.0.0.1:3080",
+          "description": "%config.ai.dsh.url%"
+        },
+        "vivadoProjectExplorer.ai.dsh.hostInstanceId": {
+          "type": "string",
+          "default": "default",
+          "pattern": "^[A-Za-z0-9._-]{1,64}$",
+          "description": "%config.ai.dsh.hostInstanceId%"
+        },
+        "vivadoProjectExplorer.ai.zcode.command": {
+          "type": "string",
+          "default": "",
+          "description": "%config.ai.zcode.command%"
+        },
+        "vivadoProjectExplorer.ai.generic.command": {
+          "type": "string",
+          "default": "",
+          "description": "%config.ai.generic.command%"
+        },
+        "vivadoProjectExplorer.exportMode": {
+          "type": "string",
+          "enum": [
+            "clipboard",
+            "outputChannel",
+            "command"
+          ],
+          "default": "clipboard",
+          "description": "%config.exportMode%"
+        },
+        "vivadoProjectExplorer.exportCommand": {
+          "type": "string",
+          "default": "",
+          "description": "%config.exportCommand%"
+        },
+        "airtl.systemverilog.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.sv.enabled%"
+        },
+        "airtl.systemverilog.intelliSense.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.sv.intelliSense%"
+        },
+        "airtl.systemverilog.intelliSense.debounceMs": {
+          "type": "integer",
+          "default": 500,
+          "minimum": 100,
+          "maximum": 5000,
+          "description": "%config.sv.intelliSenseDebounce%"
+        },
+        "airtl.systemverilog.syntaxDebounceMs": {
+          "type": "integer",
+          "default": 250,
+          "minimum": 0,
+          "maximum": 5000,
+          "description": "%config.sv.debounce%"
+        },
+        "airtl.systemverilog.dimInactiveCode": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.sv.dimInactiveCode%"
+        },
+        "airtl.systemverilog.format.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.sv.format.enabled%"
+        },
+        "airtl.systemverilog.standard": {
+          "type": "string",
+          "enum": [
+            "1800-2017",
+            "1800-2023"
+          ],
+          "default": "1800-2017",
+          "description": "%config.sv.standard%"
+        },
+        "airtl.systemverilog.project.fileList": {
+          "type": "string",
+          "scope": "resource",
+          "default": "",
+          "description": "%config.sv.fileList%"
+        },
+        "airtl.systemverilog.lint.mode": {
+          "type": "string",
+          "enum": [
+            "off",
+            "slang",
+            "vendor",
+            "both"
+          ],
+          "default": "slang",
+          "description": "%config.sv.lintMode%"
+        },
+        "airtl.systemverilog.lint.vendor": {
+          "type": "string",
+          "scope": "resource",
+          "enum": [
+            "none",
+            "vivado",
+            "quartus",
+            "verilator",
+            "custom"
+          ],
+          "default": "none",
+          "description": "%config.sv.vendor%"
+        },
+        "airtl.systemverilog.lint.vendorTrigger": {
+          "type": "string",
+          "scope": "resource",
+          "enum": [
+            "manual",
+            "onSave"
+          ],
+          "default": "manual",
+          "description": "%config.sv.vendorTrigger%"
+        },
+        "airtl.systemverilog.lint.target": {
+          "type": "string",
+          "scope": "resource",
+          "enum": [
+            "synthesis",
+            "simulation"
+          ],
+          "default": "synthesis",
+          "description": "%config.sv.target%"
+        },
+        "airtl.systemverilog.lint.toolPath": {
+          "type": "string",
+          "scope": "resource",
+          "default": "",
+          "description": "%config.sv.toolPath%"
+        },
+        "airtl.systemverilog.lint.toolArgs": {
+          "type": "array",
+          "scope": "resource",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "%config.sv.toolArgs%"
+        },
+        "airtl.systemverilog.lint.timeoutMs": {
+          "type": "integer",
+          "scope": "resource",
+          "default": 30000,
+          "minimum": 1000,
+          "maximum": 120000,
+          "description": "%config.sv.timeout%"
+        },
+        "airtl.blockView.inferBlackboxPortDirections": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.blockView.inferBlackboxPortDirections%"
+        },
+        "airtl.vhdl.analysis.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.vhdl.analysis.enabled%"
+        },
+        "airtl.tcl.vendorLibrary": {
+          "type": "string",
+          "default": "none",
+          "description": "%config.tcl.vendorLibrary%"
+        },
+        "airtl.tcl.vendorLibraryDirs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "%config.tcl.vendorLibraryDirs%"
+        },
+        "airtl.tcl.vendorLibraryFiles": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "%config.tcl.vendorLibraryFiles%"
+        },
+        "airtl.uiLanguage": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "zh-cn",
+            "en"
+          ],
+          "enumDescriptions": [
+            "%config.uiLanguage.auto%",
+            "%config.uiLanguage.zhCn%",
+            "%config.uiLanguage.en%"
+          ],
+          "default": "auto",
+          "description": "%config.uiLanguage%"
+        },
+        "airtl.ui.edaTheme": {
+          "type": "string",
+          "enum": [
+            "eda-vivado-classic",
+            "eda-blueprint-light",
+            "eda-hybrid-studio",
+            "eda-verdi-dark",
+            "eda-schematic-warm"
+          ],
+          "enumDescriptions": [
+            "%config.ui.edaTheme.vivadoClassic%",
+            "%config.ui.edaTheme.blueprintLight%",
+            "%config.ui.edaTheme.hybridStudio%",
+            "%config.ui.edaTheme.verdiDark%",
+            "%config.ui.edaTheme.schematicWarm%"
+          ],
+          "default": "eda-hybrid-studio",
+          "description": "%config.ui.edaTheme%"
+        },
+        "airtl.ui.agentThemeMode": {
+          "type": "string",
+          "enum": [
+            "follow-vscode",
+            "follow-eda"
+          ],
+          "enumDescriptions": [
+            "%config.ui.agentThemeMode.followVscode%",
+            "%config.ui.agentThemeMode.followEda%"
+          ],
+          "default": "follow-vscode",
+          "description": "%config.ui.agentThemeMode%"
+        },
+        "airtl.ui.syncWorkbenchTheme": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.ui.syncWorkbenchTheme%"
+        },
+        "airtl.ui.hoverAutoPopupCard": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.ui.hoverAutoPopupCard%"
+        },
+        "airtl.ui.editorHierarchyNav": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.ui.editorHierarchyNav%"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build:architecture-ui": "node ../scripts/build/build-architecture-webview.js",
+    "build:markdown-renderer": "node ../scripts/build/build-markdown-renderer.js"
+  },
+  "dependencies": {
+    "fzstd": "0.1.1"
+  },
+  "devDependencies": {
+    "@antv/x6": "^2.18.1",
+    "@antv/x6-plugin-selection": "^2.2.2",
+    "@antv/x6-plugin-transform": "^2.1.8",
+    "@modelcontextprotocol/client": "2.4.0",
+    "esbuild": "0.28.2",
+    "jsdom": "30.1.3",
+    "markdown-it": "^15.1.1"
+  }
+}

@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="{{htmlLang}}" data-ui-locale="{{uiLocale}}" data-eda-theme="{{edaTheme}}" data-eda-chrome="{{edaChrome}}" data-eda-canvas="{{edaCanvas}}" data-agent-theme-mode="{{agentThemeMode}}">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; img-src {{cspSource}} data:; style-src {{cspSource}} 'unsafe-inline'; script-src 'nonce-{{nonce}}';"
+  />
+  <title>Airtl Agent</title>
+  <link rel="stylesheet" href="{{edaTokensCssUri}}" />
+  <link rel="stylesheet" href="{{cssUri}}" />
+</head>
+<body>
+  <div class="acp-shell" id="acpShell">
+    <header class="acp-toolbar" data-role="toolbar">
+      <div class="acp-brand">
+        <svg class="acp-brand-icon" viewBox="0 0 20 20" width="15" height="15" aria-hidden="true">
+          <rect x="2" y="2" width="16" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.6" />
+          <path d="M6 13.5L10 6l4 7.5M7.4 11.2h5.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span class="acp-brand-title">Airtl Agent</span>
+        <span class="acp-status-dot" id="sessionStateDot" data-role="session-state-dot" data-state="ready_new" data-rev="0" title="独立数据空间 · rev #0 · ready_new">●</span>
+        <button type="button" class="acp-engine-badge" id="engineBadge" data-role="engine-badge" data-engine="dsh" title="当前全局 AI 引擎（点击切换）">DSH</button>
+      </div>
+      <div class="acp-header-actions">
+        <select id="sessionSelect" data-role="session-select" class="acp-select acp-select-ghost acp-session-select" title="选择当前工作区会话（主对话与画布悬浮框共享所选会话）">
+          <option value="">当前会话</option>
+        </select>
+        <button type="button" class="acp-btn acp-btn-small" id="newSessionBtn" data-role="new-session-btn" title="新建隔离对话">+ 新建</button>
+        <button type="button" class="acp-btn acp-btn-ghost acp-btn-icon acp-btn-small" id="windowDockToggleBtn" data-role="window-dock-toggle-btn" title="弹出独立窗口（与主编辑区分离，不被切走）" aria-label="弹出独立窗口">↗</button>
+      </div>
+    </header>
+
+    <div class="acp-scope-bar" id="scopeBar" data-role="scope-bar">
+      <div class="acp-scope-left">
+        <span class="acp-scope-label" id="scopeLevelLabel" data-role="scope-level-label">◎ 顶层架构</span>
+        <button type="button" class="acp-scope-pill" id="scopeLockBtn" data-role="scope-lock-btn" title="切换：跟随画布当前层级 或 锁定全局架构">◎ 锁定全局</button>
+      </div>
+      <div class="acp-scope-right">
+        <button type="button" class="acp-scope-pill acp-filter-pill is-hidden" id="filterSelectedBtn" data-role="filter-selected-btn" title="仅显示与当前画布选中对象相关的对话">◇ 仅看当前选中</button>
+      </div>
+    </div>
+
+    <div class="acp-subagent-bar is-hidden" id="subagentBar" data-role="subagent-bar"></div>
+
+    <div class="acp-historical-banner is-hidden" id="historicalBanner" data-role="historical-banner">
+      <span class="acp-historical-text" id="historicalBannerText" data-role="historical-banner-text">○ 历史会话 · 发消息即激活为当前活跃</span>
+      <button type="button" class="acp-btn acp-btn-ghost acp-btn-small acp-historical-return-btn" id="returnActiveSessionBtn" data-role="return-active-session-btn" title="切换回当前活跃会话">返回当前活跃</button>
+    </div>
+
+    <div class="acp-analysis-banner is-hidden" id="analysisTaskBanner" data-role="analysis-task-banner">
+      <span class="acp-analysis-text" id="analysisTaskText" data-role="analysis-task-text">● AI 全量解析 RTL 运行中</span>
+      <button type="button" class="acp-btn acp-btn-danger acp-btn-small acp-analysis-stop-btn" id="stopAnalysisBtn" data-role="stop-analysis-btn" title="立即停止当前 AI 分析任务">■ 停止分析</button>
+    </div>
+
+    <section class="acp-banner acp-banner-auth is-hidden" id="authBanner" data-role="auth-banner">
+      <div class="acp-banner-head">
+        <span class="acp-banner-icon">!</span>
+        <strong class="acp-banner-title">需要在 Airtl 独立数据空间内完成一次性登录</strong>
+      </div>
+      <p class="acp-banner-desc">
+        为保护本机个人账户与配置隔离，Airtl 不会读取或复制任何本机外部凭据。请在终端执行以下官方登录命令：
+      </p>
+      <div class="acp-auth-cmd-row">
+        <code class="acp-auth-cmd" id="loginCommandText" data-role="login-command"></code>
+        <button type="button" class="acp-btn" id="copyLoginBtn" data-role="copy-login-btn">复制登录命令</button>
+        <button type="button" class="acp-btn acp-btn-primary" id="launchLoginBtn" data-role="launch-login-btn">在终端执行登录</button>
+        <button type="button" class="acp-btn" id="recheckAuthBtn" data-role="recheck-auth-btn">↺ 重新检测</button>
+      </div>
+    </section>
+
+    <div class="acp-notice is-hidden" id="noticeBar" data-role="notice-bar">
+      <span class="acp-notice-text" id="noticeText" data-role="notice-text"></span>
+      <button type="button" class="acp-btn acp-btn-small is-hidden" id="switchModelHintBtn" data-role="switch-model-hint-btn">⇄ 切换模型重试</button>
+      <button type="button" class="acp-btn acp-btn-icon acp-btn-small" id="dismissNoticeBtn" data-role="dismiss-notice-btn" title="关闭提示">✕</button>
+    </div>
+
+    <main class="acp-chat-main">
+      <div class="acp-chat-stream" id="chatStream" data-role="chat-stream"></div>
+      <section class="acp-subagent-view is-hidden" id="subagentView" data-role="subagent-view"></section>
+
+      <section class="acp-human-card is-hidden" id="dagHumanCard" data-role="dag-human-card">
+        <div class="acp-human-head">
+          <span class="acp-human-badge">! SUSPEND_HUMAN</span>
+          <strong class="acp-human-step" id="dagHumanStep" data-role="dag-human-step"></strong>
+          <span class="acp-human-snapshots" id="dagHumanSnapshots" data-role="dag-human-snapshots"></span>
+        </div>
+        <p class="acp-human-reason" id="dagHumanReason" data-role="dag-human-reason"></p>
+        <div class="acp-human-inputs">
+          <input
+            type="text"
+            class="acp-input"
+            id="dagHumanHint"
+            data-role="dag-human-hint"
+            placeholder="可选：补充人工指导或约束提示..."
+          />
+          <select class="acp-select" id="dagJumpTarget" data-role="dag-jump-target" title="跳转目标节点"></select>
+        </div>
+        <div class="acp-human-actions">
+          <button type="button" class="acp-btn acp-btn-primary" data-role="dag-decision-btn" data-decision="continue">✓ 继续执行</button>
+          <button type="button" class="acp-btn" data-role="dag-decision-btn" data-decision="rollback">↺ 回滚快照</button>
+          <button type="button" class="acp-btn" data-role="dag-decision-btn" data-decision="jump">⇄ 跳转节点</button>
+          <button type="button" class="acp-btn acp-btn-danger" data-role="dag-decision-btn" data-decision="abort">✕ 中止</button>
+        </div>
+      </section>
+
+      <section class="acp-permission-card is-hidden" id="permissionCard" data-role="permission-card">
+        <div class="acp-permission-head">
+          <span class="acp-permission-badge">? 权限审批</span>
+          <strong class="acp-permission-tool" id="permissionToolName" data-role="permission-tool"></strong>
+          <code class="acp-permission-path" id="permissionTargetPath" data-role="permission-path"></code>
+        </div>
+        <pre class="acp-permission-detail" id="permissionDetail" data-role="permission-detail"></pre>
+        <div class="acp-permission-actions">
+          <button type="button" class="acp-btn acp-btn-primary" data-role="perm-btn" data-perm-decision="allow_once">✓ 允许一次</button>
+          <button type="button" class="acp-btn" data-role="perm-btn" data-perm-decision="allow_always">◆ 本会话允许</button>
+          <button type="button" class="acp-btn acp-btn-danger" data-role="perm-btn" data-perm-decision="reject_once">✕ 拒绝</button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="acp-composer" data-role="composer">
+      <div class="acp-activity-bar is-idle" id="activityBar" data-role="activity-status">○ 空闲就绪</div>
+      <div class="acp-queue-tray is-hidden" id="queueTray" data-role="queue-tray"></div>
+      <div class="acp-slash-menu is-hidden" id="slashMenu" data-role="slash-menu"></div>
+      <div class="acp-img-preview-tray is-hidden" id="imagePreviewTray" data-role="image-preview-tray"></div>
+      <div class="acp-selection-ref is-hidden" id="selectionRefBar" data-role="selection-ref-bar">
+        <span class="acp-selection-ref-text" id="selectionRefLabel" data-role="selection-ref-label"></span>
+        <button type="button" class="acp-selection-ref-dismiss" id="dismissSelectionRefBtn" data-role="dismiss-selection-ref-btn" title="移除当前选中对象上下文引用">×</button>
+      </div>
+      <div class="acp-composer-box" id="composerBox" data-role="composer-box">
+        <textarea
+          id="promptInput"
+          data-role="prompt-input"
+          class="acp-textarea"
+          rows="3"
+          placeholder="输入 FPGA 架构设计、RTL 编码或验证需求（Ctrl+Enter 发送）..."
+        ></textarea>
+        <div class="acp-composer-footer" data-role="composer-footer">
+          <div class="acp-composer-controls" data-role="composer-controls">
+            <select id="modelSelect" data-role="model-select" class="acp-select acp-select-ghost acp-select-model" title="动态切换模型（保留上下文）"></select>
+            <span class="acp-thought-wrap is-hidden" id="thoughtLevelWrap" title="推理深度">
+              <select id="thoughtLevelSelect" data-role="thought-level-select" class="acp-select acp-select-ghost acp-select-thought" title="推理深度"></select>
+            </span>
+            <button type="button" class="acp-btn acp-btn-ghost acp-btn-icon" id="refreshModelsBtn" data-role="refresh-models-btn" title="刷新可用模型目录">↺</button>
+            <span class="acp-model-managed-hint is-hidden" id="engineManagedModelHint" data-role="engine-managed-model-hint">模型由当前引擎配置</span>
+            <select id="permissionModeSelect" data-role="permission-mode-select" class="acp-select acp-select-ghost acp-select-perm" data-perm-mode="auto" title="当前 Harness 执行权限档位（Airtl 非法写入校验始终静默自动拦截，不弹人工确认）">
+              <option value="standard">◎ 权限: 标准</option>
+              <option value="accept_edits">◈ 权限: 放行部分</option>
+              <option value="auto" selected>◆ 权限: 自动审批</option>
+              <option value="full">✦ 权限: 完全权限</option>
+            </select>
+          </div>
+          <div class="acp-composer-actions" data-role="composer-actions">
+            <button type="button" class="acp-btn acp-btn-ghost acp-btn-icon is-hidden" id="attachImageBtn" data-role="attach-image-btn" title="附加图片（也支持 Ctrl+V 粘贴或拖拽）" aria-label="附加图片">
+              <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true">
+                <rect x="2.5" y="3.5" width="15" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.5" />
+                <circle cx="7.2" cy="8" r="1.4" fill="currentColor" />
+                <path d="M3.5 14.5l4.2-4.2 3.1 3.1 2.4-2.4 3.3 3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+            <button type="button" class="acp-btn acp-btn-danger acp-btn-small is-hidden" id="cancelBtn" data-role="cancel-btn">■ 停止</button>
+            <button type="button" class="acp-btn acp-btn-primary acp-btn-send" id="sendBtn" data-role="send-btn">▶ 发送</button>
+          </div>
+        </div>
+      </div>
+    </footer>
+    <div class="acp-lightbox is-hidden" id="imageLightbox" data-role="image-lightbox"></div>
+  </div>
+
+  <script id="airtlI18nData" type="application/json">{{i18nJson}}</script>
+  <script nonce="{{nonce}}" src="{{airtlI18nJsUri}}"></script>
+  <script nonce="{{nonce}}" src="{{markdownJsUri}}"></script>
+  <script nonce="{{nonce}}" src="{{scopeBridgeJsUri}}"></script>
+  <script nonce="{{nonce}}" src="{{dagPanelJsUri}}"></script>
+  <script nonce="{{nonce}}" src="{{slashMenuJsUri}}"></script>
+  <script nonce="{{nonce}}" src="{{queueBarJsUri}}"></script>
+  <script nonce="{{nonce}}" src="{{subagentDrawerJsUri}}"></script>
+  <script nonce="{{nonce}}" src="{{imageAttachmentsJsUri}}"></script>
+  <script nonce="{{nonce}}" src="{{jsUri}}"></script>
+</body>
+</html>

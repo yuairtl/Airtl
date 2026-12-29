@@ -1,0 +1,3 @@
+- insert:
+    - id: airtl-dsh-session-binding
+      name: '@airtl/dsh-session-binding'
